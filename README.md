@@ -8,7 +8,7 @@ We build on [Catanatron](https://github.com/bcollazo/catanatron), a fast open-so
 
 ---
 
-## Timeline
+## Timeline - Subject to change
 
 | Week | Focus |
 |---|---|
