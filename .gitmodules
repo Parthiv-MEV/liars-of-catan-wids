@@ -1,0 +1,3 @@
+[submodule "engine/catanatron"]
+	path = engine/catanatron
+	url = https://github.com/bcollazo/catanatron.git
