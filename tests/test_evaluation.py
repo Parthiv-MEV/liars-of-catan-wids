@@ -63,3 +63,12 @@ def test_evaluate_cli(tmp_path, monkeypatch):
     assert set(report["matchups"]) == {"vs 3x NoTradeBot", "vs 3x SimpleTradeBot"}
     assert (out / "summary.md").read_text().startswith("| Matchup")
     assert len(list((tmp_path / "logs").glob("*.jsonl"))) == 8
+
+
+def test_mentee_template_runs():
+    spec = str(ROOT / "mentees" / "_template" / "agent.py") + ":MyAgent"
+    assert hidden_info_warnings(spec) == []
+    games = run_tasks(make_tasks([spec, "SimpleTradeBot", "SimpleTradeBot", "NoTradeBot"], n_games=4),
+                      workers=1, progress=False)
+    me = [p for g in games for p in g["players"].values() if p["index"] == 0]
+    assert all(p["errors"] == 0 and p["invalid"] == 0 for p in me)
