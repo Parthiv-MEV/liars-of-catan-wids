@@ -3,9 +3,10 @@
 Fairness rules:
 
 - Every game uses a board seed from ``eval/seeds.txt``, so everyone is tested on the same boards.
-- Each seed is played once per seat rotation, so every player sits in every seat equally often.
-  (Catanatron shuffles seats using the seed; rotating the list of players then rotates which
-  player gets which seat, see docs/ENGINE_NOTES.md.)
+- Each seed is played once per seat rotation, so every player sits in every seat, and plays
+  every color, equally often. (Catanatron shuffles seats using the seed; rotating the list of
+  players then rotates which player gets which seat, see docs/ENGINE_NOTES.md. Colors matter
+  because the engine breaks some ties by color.)
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from __future__ import annotations
 import importlib.util
 import math
 import multiprocessing
+import os
 import re
 import sys
 import time
@@ -49,6 +51,18 @@ class SimpleTradeBotNoRob(SimpleTradeBot):
 
 BUILTIN_AGENTS = {cls.__name__: cls for cls in (NoTradeBot, SimpleTradeBot, SimpleTradeBotNoRob)}
 _loaded: dict[str, type] = {}
+
+
+def ensure_reproducible_hashing() -> None:
+    """Restart the current script with ``PYTHONHASHSEED=0`` unless it is already set to 0.
+
+    Catanatron builds some option lists from Python sets, whose order depends on the hash
+    seed, which is random for every new process. Without a fixed hash seed the same board
+    seed can produce a different game. Call this at the very start of a script's main().
+    """
+    if os.environ.get("PYTHONHASHSEED") != "0":
+        os.environ["PYTHONHASHSEED"] = "0"
+        os.execv(sys.executable, [sys.executable] + sys.argv)
 
 
 # ----- Loading agents ---------------------------------------------------------------
@@ -141,9 +155,11 @@ def make_tasks(lineup: list[str], n_games: int, max_offers: int = 1, log_dir: Op
 def run_one_game(task: dict) -> dict:
     """Play one planned game and return a JSON-friendly record of it."""
     lineup = task["lineup"]
-    agents = [load_agent_class(spec)(COLORS[i]) for i, spec in enumerate(lineup)]
     r = task["rotation"]
-    seated = agents[r:] + agents[:r]  # rotate who comes first; colors stay attached to agents
+    n = len(lineup)
+    # Rotate colors too: the engine breaks some ties by color, so no agent may keep one color.
+    agents = [load_agent_class(spec)(COLORS[(i + r) % n]) for i, spec in enumerate(lineup)]
+    seated = agents[r:] + agents[:r]  # rotating the list rotates the seats (see module docstring)
     logger = None
     if task["log_dir"]:
         logger = GameLogger(Path(task["log_dir"]) / f"{task['tag']}seed{task['seed']}_rot{r}.jsonl")

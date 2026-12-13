@@ -25,6 +25,7 @@ from pathlib import Path
 from liars.evaluation import (
     BUILTIN_AGENTS,
     RESOURCE_VALUES,
+    ensure_reproducible_hashing,
     first_problems,
     hidden_info_warnings,
     label_of,
@@ -92,6 +93,7 @@ def summary_table(agent_label: str, matchups: dict, overall: dict, n_players: in
 
 def main(argv=None) -> dict:
     args = parse_args(argv)
+    ensure_reproducible_hashing()  # same seed -> same game, every run
     if args.verbose:
         logging.basicConfig(level=logging.WARNING, format="%(message)s")
 

@@ -23,12 +23,14 @@ def test_every_seed_is_played_in_every_seat():
     tasks = make_tasks(["SimpleTradeBot", "NoTradeBot", "NoTradeBot", "NoTradeBot"], n_games=8)
     games = run_tasks(tasks, workers=2, progress=False)
     assert len(games) == 8
-    by_seed = {}
+    by_seed, colors = {}, {}
     for g in games:
-        agent = next(p for p in g["players"].values() if p["index"] == 0)
+        color, agent = next((c, p) for c, p in g["players"].items() if p["index"] == 0)
         by_seed.setdefault(g["seed"], []).append(agent["seat"])
+        colors.setdefault(g["seed"], []).append(color)
     assert len(by_seed) == 2
     assert all(sorted(seats) == [0, 1, 2, 3] for seats in by_seed.values())
+    assert all(len(set(c)) == 4 for c in colors.values())  # and every color
     s = summarize(games, [0])
     assert s["games"] == 8 and 0 <= s["win_rate"] <= 1 and s["chance_level"] == 0.25
 
@@ -50,6 +52,7 @@ def test_load_agent_from_file_and_fair_play_scan(tmp_path):
 
 
 def test_evaluate_cli(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTHONHASHSEED", "0")  # otherwise the script restarts itself
     out = tmp_path / "out"
     monkeypatch.setattr(sys, "argv", ["evaluate.py", "--agent", "SimpleTradeBot", "--opponents",
                                       "NoTradeBot,SimpleTradeBot", "--games", "8", "--workers", "2",

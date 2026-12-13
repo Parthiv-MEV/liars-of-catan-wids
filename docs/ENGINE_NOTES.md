@@ -110,6 +110,7 @@ Resources are plain strings. A "freqdeck" is a list of 5 counts in that order, e
   - `get_dev_cards_in_hand`, `get_played_dev_cards`, `get_longest_road_color`, `get_largest_army`
   - `get_player_buildings(state, color, "SETTLEMENT" | "CITY")`
 - Board: `state.board.robber_coordinate`, `state.board.map.land_tiles[coord]` (has `.resource` and `.number`), `state.board.buildings[node_id] = (color, "SETTLEMENT" | "CITY")`.
+- **Games depend on Python's hash seed and on colours.** A few option lists are built from Python `set`s (e.g. robber victims, Year of Plenty choices). Their order depends on `PYTHONHASHSEED`, which is random per process, and on the colours involved, and bots break ties by taking the first best option. So the same seed can give a different game in another process, and a colour can carry a small systematic edge. `evaluate.py` therefore forces `PYTHONHASHSEED=0` and rotates colours together with seats.
 - `state.num_turns` counts completed turns, **including** the initial-placement turns. `state.action_records` is the full log of `ActionRecord(action, result)`.
 
 ## 6. Observers / accumulators (`observer.py`)
