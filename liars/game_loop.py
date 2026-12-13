@@ -281,9 +281,10 @@ class LiarsGame:
         return action
 
     def _execute(self, action: Action) -> None:
+        turn = self.game.state.num_turns  # END_TURN changes it, so read it first
         record = self.game.execute(action)
         if self.logger is not None:
-            self.logger.log_action(self.game, record)
+            self.logger.log_action(self.game, record, turn)
 
     def _finish_trade(self, trade: dict) -> dict:
         self.trades.append(trade)

@@ -231,7 +231,7 @@ class ConservationChecker:
     def before(self, game):
         self.log_action(game, None)
 
-    def log_action(self, game, record):
+    def log_action(self, game, record, turn=None):
         state = game.state
         for i, r in enumerate(RESOURCES):
             in_hands = [get_player_freqdeck(state, c)[i] for c in state.colors]
