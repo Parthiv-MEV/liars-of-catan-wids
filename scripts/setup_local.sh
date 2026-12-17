@@ -24,15 +24,28 @@ if ! command -v ollama >/dev/null; then
     curl -fsSL https://ollama.com/install.sh | sh
 fi
 
-if ! curl -fsS "$URL/api/version" >/dev/null 2>&1; then
-    echo "Starting Ollama in the background (log: ollama.log)..."
-    nohup ollama serve >ollama.log 2>&1 &
-    for _ in $(seq 30); do
-        curl -fsS "$URL/api/version" >/dev/null 2>&1 && break
-        sleep 1
-    done
+server_up() { curl -fsS "$URL/api/version" >/dev/null 2>&1; }
+port_taken() { (exec 3<>/dev/tcp/127.0.0.1/11434) 2>/dev/null; }
+wait_for_server() {
+    for _ in $(seq "$1"); do server_up && return 0; sleep 1; done
+    return 1
+}
+
+# Start a server only if none is running. On Linux the installer starts Ollama as a
+# service, which takes a few seconds to answer: wait for it rather than start a second one.
+if ! server_up; then
+    if port_taken || systemctl is-active --quiet ollama 2>/dev/null; then
+        echo "Waiting for the Ollama server that is already starting..."
+        wait_for_server 30 || {
+            echo "Something holds port 11434 but doesn't answer like Ollama. Try: systemctl status ollama"
+            exit 1
+        }
+    else
+        echo "Starting Ollama in the background (log: ollama.log)..."
+        nohup ollama serve >ollama.log 2>&1 &
+        wait_for_server 30 || { echo "Ollama didn't start. See ollama.log"; exit 1; }
+    fi
 fi
-curl -fsS "$URL/api/version" >/dev/null || { echo "Ollama didn't start. See ollama.log"; exit 1; }
 
 echo "Downloading $MODEL..."
 ollama pull "$MODEL"
