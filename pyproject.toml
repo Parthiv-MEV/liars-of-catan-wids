@@ -19,7 +19,7 @@ dependencies = [
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["catan"]
+packages = ["agents", "agents.examples", "agents.template", "catan"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

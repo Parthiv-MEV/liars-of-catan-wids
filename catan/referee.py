@@ -927,6 +927,8 @@ class Referee:
         # Hidden victory point cards are revealed now.
         self._emit("game_end", winner, victory_points=result.victory_points)
         self._notify("on_game_end", result)
+        for player in self.players.values():
+            player.close_game()
         self._record("result", result.to_dict())
         for worker in self._workers.values():
             worker.close()

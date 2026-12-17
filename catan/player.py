@@ -37,6 +37,9 @@ class Player:
             raise RuntimeError("delegate() only works while the game is asking you for a decision")
         return self._delegate(bot or self.bot)
 
+    def close_game(self) -> None:
+        """Called by the framework after a game, for cleaning up."""
+
     def take_llm_calls(self) -> list[dict]:
         """LLM calls since the last time this was called. Used for the log."""
         return []
