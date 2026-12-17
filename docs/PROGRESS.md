@@ -2,6 +2,28 @@
 
 This file is enough to continue the work in a new session. Read it first, then `docs/DESIGN.md`, then the project brief (`claude_code_prompt.md`, kept one folder above this repo).
 
+## Current task: validation with the GPU (from 18 December 2026)
+
+The mentor's GPU works now (RTX 4070 Laptop, 8 GB). Their list, in order:
+
+| Step | State |
+|---|---|
+| 0. Fixes: `tools.compare`, lower-variance measures, `worth_reacting`, lie-rate reporting, version fallback | Done |
+| 1. GPU visible in `nvidia-smi` | Done |
+| 2. Install and run all tests | Done: 373 passed |
+| 3. Play, replay and evaluate without a model | Done |
+| 4. `scripts/setup_local.sh`, then the benchmark, one model at a time, removing each | **Waiting: Ollama's installer needs the mentor's sudo password** |
+| 5. One full game with the chosen model: time, calls, tokens, invalid JSON, errors; analysis and replay | |
+| 6. `python -m analysis.accuracy --llm --mistakes`; improve the prompt if recall is under 70% | |
+| 7. Realistic defaults for mentees in `docs/EVALUATION.md` | |
+| Then: PROGRESS.md, all tests, push, short report. Don't merge | |
+
+Decisions in this task:
+
+- **`worth_reacting` ignores offers made to you**, because you've already answered them in `respond_to_offer`. It counts an offer only if you weren't asked, it ended without a trade, and you hold the cards it wanted. Against three traders it then says yes in 23% of windows instead of 66%.
+- **Turns to 7 points:** games in which an agent never reaches 7 count as reaching it on the last turn in `tools.compare`. In `tools.evaluate` the median is shown, with how often 7 was reached.
+- **`pip install -e ".[dev]"` replaces an editable Catanatron** with the pinned copy. It did here; the editable install from `../catanatron` was restored with `pip install --no-deps -e ../catanatron`.
+
 ## Instructions in force
 
 - Complete phases 2 to 6 without stopping for approval. Each phase ends with passing tests and its own commits.
