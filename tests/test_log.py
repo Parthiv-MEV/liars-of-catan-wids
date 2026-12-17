@@ -5,7 +5,7 @@ import json
 import pytest
 
 from agents.counting import CardCounter
-from catan import GameConfig, Listener, play_game
+from catan import GameConfig, Listener, Player, play_game
 from catan.log import GameLog, LogWriter
 from catan.types import Event, SendMessage, plain
 from tests.helpers import RED, Scripted, main_phase
