@@ -27,6 +27,7 @@ from catan.config import GameConfig
 from catan.engine import LiarsGame
 from catan.observation import Limits, Observation, build_observation, true_state
 from catan.player import Player
+from catan.timing import Call, Worker
 from catan.types import (
     Accept,
     CancelOffer,
@@ -66,6 +67,20 @@ PLAY_CARD_ACTIONS = {
     ActionType.PLAY_YEAR_OF_PLENTY,
     ActionType.PLAY_MONOPOLY,
 }
+
+
+@dataclass
+class Question:
+    """A decision a player has been asked for."""
+
+    color: Color
+    method: str
+    obs: Observation
+    args: tuple
+    check: object
+    bot: object
+    call: Call | None = None
+    delegated: str | None = None
 
 
 @dataclass
@@ -150,6 +165,7 @@ class Referee:
         self._proposals = Tally()  # per player, this turn
         self._spoken = Tally()  # per player, this turn
         self._has_built = False
+        self._workers: dict[Color, Worker] = {}
         for color, player in self.players.items():
             player.color = color.value
 
@@ -198,7 +214,6 @@ class Referee:
             return
         self._roll(color)
         self.phase = "main"
-        self._hear_other_players()
         self._main_phase(color)
         if not self.winner:
             self._do(color, EndTurn())
@@ -235,8 +250,15 @@ class Referee:
         self._move_robber(color)
 
     def _main_phase(self, color: Color) -> None:
-        """Keep asking the active player what to do until they end their turn."""
+        """Keep asking the active player what to do until they end their turn.
+
+        The other players get a window right after the roll and after every action.
+        """
+        windows = 0
         while self.winner is None:
+            if windows < self.config.max_windows_per_turn:
+                windows += 1
+                self._hear_other_players()
             self.phase = "main"
             decision = self._ask_turn_action(color, "choose_action", self._main_actions())
             if isinstance(decision, SendMessage):
@@ -300,10 +322,11 @@ class Referee:
             return problem
 
         # Everyone chooses before anyone's choice is revealed.
-        choices = {}
+        questions = {}
         for color, count in counts.items():
             bot = lambda name, c=color, n=count: Discard(self.bots.discard(name, self.game, c, n))  # noqa: E731
-            choices[color] = self._ask(color, "choose_discard", check(color, count), bot, count)
+            questions[color] = self._question(color, "choose_discard", check(color, count), bot, count)
+        choices = {color: self._answer(question) for color, question in questions.items()}
         for color, decision in choices.items():
             for resource, count in decision.cards.items():
                 for _ in range(count):
@@ -376,6 +399,9 @@ class Referee:
         """Each other player may say something or propose one trade to the active player."""
         for color in self._from_active()[1:]:
             self.phase = "other_turn"
+            limits = self._limits(color)
+            if not limits.offers_left and not limits.messages_left:
+                continue
             decision = self._ask_optional(color, "on_other_turn", lambda d, c=color: self._check_other_turn(c, d))
             if isinstance(decision, SendMessage):
                 self._say(color, decision)
@@ -438,13 +464,13 @@ class Referee:
     def _collect_answers(self, offer: Offer) -> dict[str, Response]:
         """Ask everyone addressed. Nobody sees another answer before giving their own."""
         self.phase = "answer_offer"
-        decisions = {}
+        questions = {}
         for name in offer.to:
             color = Color[name]
             options = [Reject()]
             if self.game.holds(color, cards_to_list(offer.want)):
                 options.insert(0, Accept())
-            decisions[color] = self._ask(
+            questions[color] = self._question(
                 color,
                 "respond_to_offer",
                 lambda d, c=color, o=options: self._check_answer(c, d, o, offer),
@@ -452,6 +478,7 @@ class Referee:
                 offer,
                 options,
             )
+        decisions = {color: self._answer(question) for color, question in questions.items()}
         answers = {}
         for color, decision in decisions.items():
             answer = {Accept: "accept", Reject: "reject", Counter: "counter"}[type(decision)]
@@ -646,69 +673,114 @@ class Referee:
             check: returns what is wrong with an answer, or None.
             bot: makes the decision, given the name of a bot.
         """
-        obs = self.observe(color)
-        delegated = []
-
-        def delegate(name: str) -> Decision:
-            delegated.append(name)
-            return bot(name)
-
-        decision, problem = self._call(color, method, obs, args, check, delegate)
-        if problem:
-            decision = bot(DEFAULT_BOT)
-        self._record_decision(color, method, obs, args, decision, delegated[-1] if delegated else None, bool(problem))
-        return decision
+        return self._answer(self._question(color, method, check, bot, *args))
 
     def _ask_optional(self, color: Color, method: str, check, *args):
         """Ask for something the player may decline by returning None."""
         if not self._overrides(color, method):
             return None
-        obs = self.observe(color)
-        delegate = lambda name: None  # noqa: E731  (bots have nothing to say)
-        decision, problem = self._call(color, method, obs, args, lambda d: d is not None and check(d) or None, delegate)
-        self._record_decision(color, method, obs, args, decision, None, bool(problem))
-        return None if problem else decision
+        question = self._question(color, method, lambda d: None if d is None else check(d), None, *args)
+        return self._answer(question)
 
-    def _call(self, color: Color, method: str, obs: Observation, args: tuple, check, delegate):
-        """Call a player's method safely. Returns the answer and what is wrong with it."""
+    def _question(self, color: Color, method: str, check, bot, *args) -> Question:
+        """Put a question to a player. Timed agents start thinking right away, in parallel."""
         player = self.players[color]
-        player._delegate = delegate
+        question = Question(color, method, self.observe(color), args, check, bot)
         # Players get their own lists, so they can't change ours.
         own_args = tuple(type(a)(a) if isinstance(a, (list, dict)) else a for a in args)
+
+        def delegate(name: str):
+            question.delegated = name
+            return bot(name) if bot else None  # bots have nothing to say
+
+        def call():
+            player.obs = question.obs
+            player._delegate = delegate
+            try:
+                return getattr(player, method)(question.obs, *own_args)
+            finally:
+                player._delegate = None
+
+        question.call = self._start(color, call)
+        return question
+
+    def _answer(self, question: Question) -> Decision | None:
+        """Wait for the answer, check it, and let a bot decide if it is unusable."""
+        q = question
+        decision, problem, kind = None, None, "illegal"
         try:
-            decision = getattr(player, method)(obs, *own_args)
-            problem = check(decision)
-            kind = "illegal"
+            decision = q.call.result()
+            problem = q.check(decision)
+        except TimeoutError as e:
+            problem, kind = str(e), "timeout"
         except Exception as e:
-            decision, problem, kind = None, f"{type(e).__name__}: {e}", "exception"
-        finally:
-            player._delegate = None
+            problem, kind = f"{type(e).__name__}: {e}", "exception"
+        seconds = q.call.seconds
+        self._record_llm_calls(q.color, q.method)
         if problem:
-            self._record_error(color, method, kind, problem, decision)
-        return decision, problem
+            self._record_error(q.color, q.method, kind, problem, decision)
+            decision = q.bot(DEFAULT_BOT) if q.bot else None
+        passed = decision is None and not problem  # passing is free, so it isn't logged
+        if self.listeners and not passed:
+            self._record(
+                "decision",
+                {
+                    "player": q.color.value,
+                    "method": q.method,
+                    "observation": q.obs,
+                    "options": q.args,
+                    "decision": decision,
+                    "bot": q.delegated if not problem else DEFAULT_BOT,
+                    "fallback": bool(problem),
+                    "seconds": round(seconds, 4),
+                },
+            )
+        return decision
+
+    def _start(self, color: Color, function) -> Call:
+        """Run a player's code, with a time limit if they have one."""
+        player = self.players[color]
+        limit = self.config.llm_decision_timeout if player.uses_llm else self.config.decision_timeout
+        if not player.timed or not limit:
+            return Call(function)
+        if color not in self._workers:
+            self._workers[color] = Worker(player.name)
+        return self._workers[color].start(function, limit)
 
     def _notify(self, method: str, *args, only: Color | None = None) -> None:
         """Call an information method on every player that uses it."""
         for color in [only] if only else self.players:
-            if self._overrides(color, method):
-                try:
-                    getattr(self.players[color], method)(self.observe(color), *args)
-                except Exception as e:
-                    self._record_error(color, method, "exception", f"{type(e).__name__}: {e}", None)
+            if not self._overrides(color, method):
+                continue
+            player, obs = self.players[color], self.observe(color)
+
+            def call(player=player, obs=obs):
+                player.obs = obs
+                getattr(player, method)(obs, *args)
+
+            try:
+                self._start(color, call).result()
+            except Exception as e:
+                timeout = isinstance(e, TimeoutError)
+                problem = str(e) if timeout else f"{type(e).__name__}: {e}"
+                self._record_error(color, method, "timeout" if timeout else "exception", problem, None)
+            self._record_llm_calls(color, method)
 
     def _overrides(self, color: Color, method: str) -> bool:
         return getattr(type(self.players[color]), method) is not getattr(Player, method)
 
-    def observe(self, color: Color) -> Observation:
-        """What this player can see right now."""
+    def _limits(self, color: Color) -> Limits:
         offer = self._current
         trading_over = self._has_built and not self.config.combined_trade_build
-        limits = Limits(
+        return Limits(
             offers_left=0 if trading_over else max(0, self._proposal_limit(color) - self._proposals[color]),
             messages_left=max(0, self.config.max_messages_per_turn - self._spoken[color]),
             rounds_left=self.config.max_negotiation_rounds - offer.round if offer else 0,
             can_counter=bool(offer and color.value in offer.to and self._can_counter(color, offer)),
         )
+
+    def observe(self, color: Color) -> Observation:
+        """What this player can see right now."""
         return build_observation(
             self.game,
             self.layout,
@@ -720,7 +792,7 @@ class Referee:
             self.messages[color],
             self._offers,
             self._responses,
-            limits,
+            self._limits(color),
         )
 
     def _from_active(self) -> list[Color]:
@@ -856,6 +928,8 @@ class Referee:
         self._emit("game_end", winner, victory_points=result.victory_points)
         self._notify("on_game_end", result)
         self._record("result", result.to_dict())
+        for worker in self._workers.values():
+            worker.close()
         return result
 
     # ----- Keeping records -----
@@ -882,10 +956,10 @@ class Referee:
         if self.listeners:
             self._record("state", true_state(self.game))
 
-    def _record_decision(self, color, method, obs, args, decision, bot, fallback) -> None:
-        if self.listeners:
-            data = {"player": color.value, "method": method, "observation": obs, "options": args, "decision": decision}
-            self._record("decision", data | {"bot": bot, "fallback": fallback})
+    def _record_llm_calls(self, color: Color, method: str) -> None:
+        """Log the LLM calls an agent made for its latest decision."""
+        for call in self.players[color].take_llm_calls():
+            self._record("llm_call", {"player": color.value, "method": method, **call})
 
     def _record_error(self, color: Color, method: str, kind: str, problem: str, decision) -> None:
         error = {"player": color.value, "method": method, "kind": kind, "problem": problem, "answer": repr(decision)[:500]}

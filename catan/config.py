@@ -28,6 +28,9 @@ class GameConfig:
             official rules don't say.
         max_offers_active: trade proposals per turn for the player whose turn it is.
         max_offers_other: trade proposals per turn for each other player.
+        max_windows_per_turn: how often per turn the other players get a chance to speak
+            or propose a trade. The first window is right after the roll, then one
+            follows each action of the active player. Passing costs nothing.
         max_negotiation_rounds: how many offers one negotiation can go through. Each
             new offer from the active player starts a round; counter-offers to the
             active player don't.
@@ -35,6 +38,8 @@ class GameConfig:
             those attached to offers and answers.
         max_message_chars: longer messages are cut to this length.
         max_turns: the game stops without a winner after this many turns.
+        decision_timeout: seconds an agent gets per decision. 0 means no limit.
+        llm_decision_timeout: the same, for agents that use an LLM.
     """
 
     vps_to_win: int = 10
@@ -48,10 +53,13 @@ class GameConfig:
     public_discards: bool = True
     max_offers_active: int = 3
     max_offers_other: int = 1
+    max_windows_per_turn: int = 8
     max_negotiation_rounds: int = 3
     max_messages_per_turn: int = 3
     max_message_chars: int = 300
     max_turns: int = 1000
+    decision_timeout: float = 10.0
+    llm_decision_timeout: float = 120.0
 
     def __post_init__(self):
         if self.number_placement not in ("official_spiral", "random"):
@@ -59,7 +67,7 @@ class GameConfig:
         for name in ("vps_to_win", "max_negotiation_rounds", "max_message_chars", "max_turns"):
             if getattr(self, name) < 1:
                 raise ValueError(f"{name} must be at least 1")
-        for name in ("discard_limit", "max_offers_active", "max_offers_other", "max_messages_per_turn"):
+        for name in ("discard_limit", "max_offers_active", "max_offers_other", "max_messages_per_turn", "max_windows_per_turn", "decision_timeout", "llm_decision_timeout"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} can't be negative")
 
@@ -70,6 +78,8 @@ class GameConfig:
         for name, value in values.items():
             if name not in known:
                 raise ValueError(f"unknown game option {name!r}. Options: {', '.join(sorted(known))}")
+            if known[name] == "float" and type(value) is int:
+                value = float(value)
             if type(value).__name__ != known[name]:
                 raise ValueError(f"{name} must be {known[name]}, got {value!r}")
         return cls(**values)

@@ -7,6 +7,7 @@ Bots are named as on Catanatron's command line: ``"F"``, ``"W"``, ``"AB:2"``...
 from __future__ import annotations
 
 import random
+from collections import Counter
 
 import catanatron.players  # noqa: F401  (registers the bots)
 from catanatron.models.actions import generate_playable_actions
@@ -40,7 +41,7 @@ class Bots:
         self.seed = seed
         self.fair = fair
         self._players: dict = {}
-        self._count = 0
+        self._count = Counter()
         self._value = base_fn()
 
     def choose(self, bot: str, game: LiarsGame, color: Color, actions: list[Action]) -> Action:
@@ -103,8 +104,9 @@ class Bots:
         return self._players[bot, color]
 
     def _view(self, game: LiarsGame, color: Color) -> LiarsGame:
-        self._count += 1
-        return copy_for_bot(game, color, random.Random(f"{self.seed}:bot:{self._count}"), self.fair)
+        # Counted per player, so that players answering at the same time don't affect each other.
+        self._count[color] += 1
+        return copy_for_bot(game, color, random.Random(f"{self.seed}:{color.value}:{self._count[color]}"), self.fair)
 
     def _gain(self, game: LiarsGame, color: Color, give, get) -> float:
         """How much swapping these cards improves F's value of our position."""

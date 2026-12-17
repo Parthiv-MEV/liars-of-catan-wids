@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 import pytest
 from catanatron.models.enums import ActionPrompt, ActionRecord, ActionType, Action
@@ -18,6 +19,8 @@ from catan.types import (
     PlayKnight,
     PlayRoadBuilding,
     PlayYearOfPlenty,
+    ProposeTrade,
+    Reject,
     RollDice,
     SendMessage,
     plain,
@@ -281,6 +284,60 @@ class TestFallbacks:
         player = Player()
         with pytest.raises(RuntimeError):
             player.delegate()
+
+
+class Slow(Player):
+    """Takes its time for its first action, like a stuck agent."""
+
+    timed = True
+
+    def __init__(self, seconds):
+        super().__init__("W")
+        self.seconds = seconds
+
+    def choose_action(self, obs, options):
+        seconds, self.seconds = self.seconds, 0
+        time.sleep(seconds)
+        return self.delegate()
+
+
+class TestTimeouts:
+    def test_a_stuck_agent_is_replaced_and_can_come_back(self):
+        config = GameConfig(decision_timeout=0.15, max_turns=40)
+        players = {"RED": Slow(0.5), "BLUE": Player("W"), "WHITE": Player("W")}
+        result = play_game(players, seed=1, config=config)
+        kinds = {e["kind"] for e in result.errors}
+        assert kinds == {"timeout"} and "no answer within 0.15 seconds" in result.errors[0]["problem"]
+
+    def test_llm_agents_get_longer(self):
+        class SlowLLM(Slow):
+            uses_llm = True
+
+        config = GameConfig(decision_timeout=0.01, llm_decision_timeout=5, max_turns=5)
+        assert play_game({"RED": SlowLLM(0.1), "BLUE": Player("W"), "WHITE": Player("W")}, seed=1, config=config).errors == []
+
+    def test_players_answer_an_offer_in_parallel(self):
+        class Thinker(Player):
+            timed = True
+
+            def respond_to_offer(self, obs, offer, options):
+                time.sleep(0.2)
+                return Reject()
+
+        ref = main_phase({"RED": {"WOOD": 1}}, RED=Scripted(choose_action=[ProposeTrade({"WOOD": 1}, {"ORE": 1})]), BLUE=Thinker(), WHITE=Thinker(), ORANGE=Thinker())
+        start = time.perf_counter()
+        ref._main_phase(RED)
+        assert time.perf_counter() - start < 0.4 and ref.errors == []
+
+    def test_an_agent_cannot_exit_the_program(self):
+        class Quits(Player):
+            timed = True
+
+            def choose_settlement(self, obs, options):
+                raise SystemExit
+
+        result = play_game({"RED": Quits("W"), "BLUE": Player("W"), "WHITE": Player("W")}, seed=1, config=GameConfig(max_turns=2))
+        assert "SystemExit" in result.errors[0]["problem"]
 
 
 class TestWholeGames:

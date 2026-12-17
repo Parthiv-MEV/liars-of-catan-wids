@@ -14,6 +14,7 @@ from catan.types import (
     GiveCards,
     ProposeTrade,
     Reject,
+    SendMessage,
 )
 from tests.helpers import Recorder, Scripted, events, hand, main_phase, refresh, total_cards
 
@@ -31,7 +32,6 @@ def says(*answers):
 
 def run(ref):
     """Play RED's main phase."""
-    ref._hear_other_players()
     ref._main_phase(ref.active)
     assert total_cards(ref.game) == [19] * 5
     return ref
@@ -156,6 +156,41 @@ class TestOtherPlayersPropose:
         run(ref)
         assert events(ref, "offer") == []
         assert ref.errors[0]["problem"] == "you can only trade with the player whose turn it is"
+
+
+class TestWindows:
+    def test_propose_after_seeing_what_the_active_player_does(self):
+        def wait_for_a_road(obs):
+            if any(e.type == "build_road" and e.turn == obs.turn for e in obs.events) and obs.limits.offers_left:
+                return ProposeTrade({"ORE": 1}, {"WOOD": 1})
+
+        blue = Scripted(on_other_turn=wait_for_a_road)
+        red_player = Scripted(
+            choose_action=lambda obs, options: next((o for o in options if isinstance(o, BuildRoad)), EndTurn()),
+            respond_to_offer=[Accept()],
+        )
+        ref = run(main_phase({"RED": {"WOOD": 2, "BRICK": 1}, "BLUE": {"ORE": 1}}, RED=red_player, BLUE=blue))
+        assert hand(ref, "RED") == {"ORE": 1}
+        assert [obs.limits.offers_left for obs, *_ in blue.asked("on_other_turn")] == [1, 1]
+
+    def test_one_window_after_the_roll_and_one_per_action(self):
+        for limit, expected in ((8, 4), (2, 2), (0, 0)):
+            ref = main_phase(HANDS, config={"max_windows_per_turn": limit}, RED=red(*[SendMessage("hm")] * 3), WHITE=Scripted())
+            run(ref)
+            white = next(p for c, p in ref.players.items() if c.value == "WHITE")
+            assert len(white.asked("on_other_turn")) == expected
+
+    def test_still_one_proposal_per_turn(self):
+        blue = Scripted(on_other_turn=lambda obs: ProposeTrade({"ORE": 1}, {"WOOD": 1}))
+        red_player = red(SendMessage("hm"), SendMessage("hm"), respond_to_offer=[Reject()])
+        ref = run(main_phase(HANDS, RED=red_player, BLUE=blue))
+        assert len(events(ref, "offer")) == 1
+
+    def test_nobody_is_asked_once_they_can_do_nothing(self):
+        blue = Scripted(on_other_turn=[ProposeTrade({"ORE": 1}, {"WOOD": 1})])
+        red_player = red(SendMessage("hm"), respond_to_offer=[Reject()])
+        ref = run(main_phase(HANDS, config={"max_messages_per_turn": 0}, RED=red_player, BLUE=blue))
+        assert len(blue.asked("on_other_turn")) == 1
 
 
 class TestRules:

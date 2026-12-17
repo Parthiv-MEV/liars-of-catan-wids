@@ -19,10 +19,16 @@ class Player:
         name: shown in logs and results.
     """
 
+    #: Agents run with a time limit. Built-in bots and humans don't.
+    timed = False
+    #: Agents that call an LLM get a longer limit.
+    uses_llm = False
+
     def __init__(self, bot: str = DEFAULT_BOT, name: str | None = None):
         self.bot = bot
         self.name = name or (f"Bot {bot}" if type(self) is Player else type(self).__name__)
         self.color: str | None = None
+        self.obs: Observation | None = None  # the latest observation
         self._delegate = None
 
     def delegate(self, bot: str | None = None) -> Decision:
@@ -30,6 +36,10 @@ class Player:
         if self._delegate is None:
             raise RuntimeError("delegate() only works while the game is asking you for a decision")
         return self._delegate(bot or self.bot)
+
+    def take_llm_calls(self) -> list[dict]:
+        """LLM calls since the last time this was called. Used for the log."""
+        return []
 
     # ----- Being informed. Nothing to return. -----
 
@@ -90,7 +100,11 @@ class Player:
         return self.delegate()
 
     def on_other_turn(self, obs: Observation) -> Decision | None:
-        """On another player's turn, after the roll: ``ProposeTrade``, ``SendMessage`` or None."""
+        """On another player's turn: ``ProposeTrade``, ``SendMessage``, or None to pass.
+
+        Called right after the roll and again after each action of the active player. You
+        can make one proposal per turn, at whichever moment you like.
+        """
         return None
 
     def talk(self, obs: Observation, moment: str) -> Decision | str | None:

@@ -63,7 +63,7 @@ The last row fixes a real problem for evaluation. In Catanatron the bots' lookah
    - Not a 7: production.
    - A 7: a chat window opens (the official FAQ allows threats and deals here, but no trades). Then discards, then the robber.
 4. **Main phase.** Until the player ends the turn, they can build, buy or play a dev card, trade with the bank, propose a trade, send a message or give a gift. Trading and building can be mixed in any order.
-5. **Other players' window.** Right after the roll, each other player may send a message and/or propose one trade to the active player.
+5. **Other players' windows.** Right after the roll, and again after each action of the active player, every other player may send a message or propose a trade to the active player. They can make one proposal per turn, at whichever moment suits them. Passing is free.
 
 ### Negotiation
 
@@ -89,6 +89,7 @@ All of these live in one `GameConfig` dataclass, loadable from TOML.
 | `public_discards` | on | Not covered. Discards go back to face-up piles, so players can normally see them |
 | `combined_trade_build` | on | Rulebook recommends it for experienced players; strict phases are the basic rule |
 | `max_offers_active` / `max_offers_other` (per turn) | 3 / 1 | No limit; needed so games end |
+| `max_windows_per_turn` (for the other players) | 8 | No limit. 0 turns the windows off |
 | `max_negotiation_rounds` | 3. Each new offer from the active player starts a round | No limit |
 | `max_messages_per_turn` (per player) | 3, up to 300 characters | No limit |
 | `max_turns` | 1000 | No limit; the game then ends with no winner |

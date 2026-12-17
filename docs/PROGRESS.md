@@ -1,0 +1,42 @@
+# Progress
+
+This file is enough to continue the work in a new session. Read it first, then `docs/DESIGN.md`, then the project brief (`claude_code_prompt.md`, kept one folder above this repo).
+
+## Instructions in force
+
+- Complete phases 2 to 6 without stopping for approval. Each phase ends with passing tests and its own commits.
+- Update this file after every step. Record decisions here instead of asking.
+- The GPU isn't available. Test LLM code against a fake server and skip the real model benchmark (4b), but leave a script for it.
+- At the end: push `rebuild/framework`, open a PR into `main`, **don't merge it**, and write the final report from the brief.
+
+## How to work on this
+
+- Environment: `../.venv` (Python 3.12). It has Catanatron installed from `../catanatron`, so install this repo with `pip install -e . --no-deps` there.
+- Tests: `python -m pytest -q`.
+- Branch: `rebuild/framework`.
+
+## Status
+
+| Step | State |
+|---|---|
+| Phase 0: engine notes and design | Done |
+| Phase 1: rules, observations, referee | Done |
+| 2a: offers at any point in a turn, timeouts | Done |
+| 2b: `Agent`, tools, memory, loading | |
+| 2c: trading baseline, choice of default opponents | |
+| 2d: template, rule-based example | |
+| 3a: logging | |
+| 4a: LLM client, LLM example, fake server | |
+| 3b: analysis and METRICS.md | |
+| 4b: benchmark script (not run), LLM_CHOICE.md, setup scripts, Colab notebook | |
+| 5: evaluate, tournament, red team, replay, human play | |
+| 6: fine-tuning export, stubs, docs, README, CONTRIBUTING | |
+| PR and final report | |
+
+## Decisions
+
+- **Windows for other players:** one right after the roll and one after each action of the active player, at most 8 per turn (`max_windows_per_turn`). A player who can no longer propose or speak isn't asked. Passes aren't logged.
+- **Timeouts:** 10 s per decision, 120 s for agents with `uses_llm = True`. Both are game options, so mentees can't raise their own limit. Python can't stop a stuck thread, so a stuck agent is skipped (a bot plays) until it finishes, then it rejoins.
+- **Answers in parallel:** agents answering the same offer think at the same time.
+
+## For you to review
