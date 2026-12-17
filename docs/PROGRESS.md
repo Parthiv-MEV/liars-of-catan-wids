@@ -25,7 +25,7 @@ This file is enough to continue the work in a new session. Read it first, then `
 | 2b: `Agent`, tools, memory, loading | Done |
 | 2c: trading baseline, choice of default opponents | Done: `trader` |
 | 2d: template, rule-based example | Done |
-| 3a: logging | |
+| 3a: logging, `tools.play` | Done |
 | 4a: LLM client, LLM example, fake server | |
 | 3b: analysis and METRICS.md | |
 | 4b: benchmark script (not run), LLM_CHOICE.md, setup scripts, Colab notebook | |
@@ -42,6 +42,7 @@ This file is enough to continue the work in a new session. Read it first, then `
 - **`trader` waits 8 turns before repeating an offer.** This cut offers by a quarter without reducing trades. It matters because every offer costs an LLM agent one call.
 - **The template exists twice:** `agents/template/agent.py`, and a copy in `mentees/_template/` so mentees copy one folder. A test fails if they differ.
 - **Agents are named on the command line** by a short name (`trader`, `F`) or a file path. See `agents/loading.py`.
+- **Log size:** observations leave out the event history and the board, which are already in the log. A full log is about 1 MB per game and a compact one 0.35 MB. `log.observation(decision)` rebuilds the whole observation.
 
 ## For you to review
 

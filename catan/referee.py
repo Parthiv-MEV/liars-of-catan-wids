@@ -173,6 +173,7 @@ class Referee:
 
     def play(self) -> GameResult:
         """Play until someone wins or the turn limit is reached."""
+        self._record("header", self._header())
         self._emit("game_start", None, seats=[c.value for c in self.players])
         self._record_state()
         self._notify("on_game_start")
@@ -180,6 +181,17 @@ class Referee:
         while self.winner is None and self.turn < self.config.max_turns:
             self._play_turn()
         return self._finish()
+
+    def _header(self) -> dict:
+        return {
+            "seed": self.seed,
+            "seats": [c.value for c in self.players],
+            "names": {c.value: p.name for c, p in self.players.items()},
+            "llm_players": [c.value for c, p in self.players.items() if p.uses_llm],
+            "config": self.config.to_dict(),
+            "board": self.layout.to_dict(),
+            "robber": self.translate.hex_ids[self.game.state.board.robber_coordinate],
+        }
 
     @property
     def active(self) -> Color:
@@ -716,11 +728,11 @@ class Referee:
         except Exception as e:
             problem, kind = f"{type(e).__name__}: {e}", "exception"
         seconds = q.call.seconds
-        self._record_llm_calls(q.color, q.method)
         if problem:
             self._record_error(q.color, q.method, kind, problem, decision)
             decision = q.bot(DEFAULT_BOT) if q.bot else None
-        passed = decision is None and not problem  # passing is free, so it isn't logged
+        llm_calls = self.players[q.color].take_llm_calls()
+        passed = decision is None and not problem and not llm_calls  # nothing to log
         if self.listeners and not passed:
             self._record(
                 "decision",
@@ -735,6 +747,7 @@ class Referee:
                     "seconds": round(seconds, 4),
                 },
             )
+        self._record_llm_calls(q.color, q.method, llm_calls, self.seq)
         return decision
 
     def _start(self, color: Color, function) -> Call:
@@ -764,7 +777,7 @@ class Referee:
                 timeout = isinstance(e, TimeoutError)
                 problem = str(e) if timeout else f"{type(e).__name__}: {e}"
                 self._record_error(color, method, "timeout" if timeout else "exception", problem, None)
-            self._record_llm_calls(color, method)
+            self._record_llm_calls(color, method, player.take_llm_calls())
 
     def _overrides(self, color: Color, method: str) -> bool:
         return getattr(type(self.players[color]), method) is not getattr(Player, method)
@@ -808,7 +821,7 @@ class Referee:
         text = decision.message
         if text is None:
             return
-        message = SendMessage(text, to=to)
+        message = SendMessage(text, to=to, reasoning=decision.reasoning)
         problem = self._message_problem(color, message)
         if problem:
             self._record_error(color, "message", "dropped", problem, message)
@@ -958,10 +971,10 @@ class Referee:
         if self.listeners:
             self._record("state", true_state(self.game))
 
-    def _record_llm_calls(self, color: Color, method: str) -> None:
-        """Log the LLM calls an agent made for its latest decision."""
-        for call in self.players[color].take_llm_calls():
-            self._record("llm_call", {"player": color.value, "method": method, **call})
+    def _record_llm_calls(self, color: Color, method: str, calls: list[dict], decision_seq: int | None = None) -> None:
+        """Log the LLM calls an agent made, with the decision they were for."""
+        for call in calls:
+            self._record("llm_call", {"player": color.value, "method": method, "decision_seq": decision_seq, **call})
 
     def _record_error(self, color: Color, method: str, kind: str, problem: str, decision) -> None:
         error = {"player": color.value, "method": method, "kind": kind, "problem": problem, "answer": repr(decision)[:500]}

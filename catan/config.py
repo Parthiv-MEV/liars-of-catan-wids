@@ -67,7 +67,15 @@ class GameConfig:
         for name in ("vps_to_win", "max_negotiation_rounds", "max_message_chars", "max_turns"):
             if getattr(self, name) < 1:
                 raise ValueError(f"{name} must be at least 1")
-        for name in ("discard_limit", "max_offers_active", "max_offers_other", "max_messages_per_turn", "max_windows_per_turn", "decision_timeout", "llm_decision_timeout"):
+        for name in (
+            "discard_limit",
+            "max_offers_active",
+            "max_offers_other",
+            "max_messages_per_turn",
+            "max_windows_per_turn",
+            "decision_timeout",
+            "llm_decision_timeout",
+        ):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} can't be negative")
 
