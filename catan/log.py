@@ -16,7 +16,7 @@ import json
 from bisect import bisect_right
 from datetime import datetime, timezone
 from functools import cached_property
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from catan.referee import Listener
@@ -31,6 +31,15 @@ _REPEATED = ("events", "messages", "board", "seats", "vps_to_win")
 
 def _open(path: Path, mode: str):
     return gzip.open(path, mode + "t", encoding="utf-8") if path.suffix == ".gz" else open(path, mode, encoding="utf-8")
+
+
+def _version(package: str) -> str:
+    """The installed version of a package, or "unknown" if it isn't installed, e.g. when
+    the code runs from a copied folder."""
+    try:
+        return version(package)
+    except PackageNotFoundError:
+        return "unknown"
 
 
 class LogWriter(Listener):
@@ -61,7 +70,7 @@ class LogWriter(Listener):
                 "schema": SCHEMA_VERSION,
                 "level": self.level,
                 "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "versions": {name: version(name) for name in ("catanatron", "liars-of-catan")},
+                "versions": {name: _version(name) for name in ("catanatron", "liars-of-catan")},
                 "info": self.info,
             }
         elif type == "event":

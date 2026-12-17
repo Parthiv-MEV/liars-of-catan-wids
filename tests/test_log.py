@@ -132,3 +132,17 @@ def test_reasoning_is_logged_but_not_shown():
     ref._main_phase(RED)
     assert log.of("message")[0]["reasoning"] == "a lie"
     assert all("a lie" not in str(plain(obs)) for _, obs, _ in blue.calls)
+
+
+def test_header_without_installed_packages(tmp_path, monkeypatch):
+    """Running from a copied folder, without pip install, must still work."""
+    from importlib.metadata import PackageNotFoundError
+
+    import catan.log
+
+    def missing(name):
+        raise PackageNotFoundError(name)
+
+    monkeypatch.setattr(catan.log, "version", missing)
+    play_game({c: Player("W") for c in ("RED", "BLUE", "WHITE")}, seed=1, config=GameConfig(max_turns=2), listeners=[LogWriter(tmp_path / "g.jsonl")])
+    assert GameLog.load(tmp_path / "g.jsonl").header["versions"] == {"catanatron": "unknown", "liars-of-catan": "unknown"}
