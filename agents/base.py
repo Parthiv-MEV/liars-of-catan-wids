@@ -54,8 +54,9 @@ class Agent(Player):
             # A shorter history means a new game has started.
             if self._counter is None or self._counter.me != self.obs.me or len(self.obs.events) < self._events_read:
                 self._counter = CardCounter(self.obs.me, self.obs.seats)
+                self._notes = {}
             self._events_read = len(self.obs.events)
-            self._tools = Tools(self.obs, self._counter)
+            self._tools = Tools(self.obs, self._counter, self._notes)
         return self._tools
 
     @property
@@ -83,4 +84,5 @@ class Agent(Player):
     _llm: LLM | None = None
     _tools: Tools | None = None
     _counter: CardCounter | None = None
+    _notes: dict | None = None
     _events_read = 0

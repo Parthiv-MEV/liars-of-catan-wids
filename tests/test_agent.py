@@ -267,3 +267,35 @@ def test_an_empty_agent_plays():
     result = play_game({c: Agent(name=c) for c in NAMES}, seed=5)
     assert result.winner and not result.errors
 
+
+
+def test_worth_reacting():
+    """Only new things that concern us count, and each call only looks at what is new."""
+    from agents import Agent
+    from catan import Player, play_game
+
+    class Watcher(Agent):
+        def on_game_start(self, obs):
+            self.answers = []
+
+        def on_other_turn(self, obs):
+            new = [e for e in obs.events if e.time > self.memory.get("last", -1)]
+            self.memory["last"] = max([e.time for e in obs.events] + [m.time for m in obs.messages])
+            self.answers.append((self.tools.worth_reacting(), [(e.type, e.player, dict(e.data)) for e in new]))
+            return None
+
+    watcher = Watcher()
+    play_game({"RED": watcher, "BLUE": load_player("liar"), "WHITE": load_player("trader"), "ORANGE": Player("F")}, seed=2)
+    yes = [new for answer, new in watcher.answers if answer]
+    no = [new for answer, new in watcher.answers if not answer]
+    assert yes and len(no) > 2 * len(yes)  # it saves most calls
+    for new in no:
+        for kind, player, data in new:
+            assert not (kind == "roll" and data["total"] == 7)
+            assert not (kind == "steal" and data["victim"] == "RED")
+            assert kind not in ("build_settlement", "build_city") or player == "RED"
+    for new in yes:
+        assert any(
+            kind in ("offer", "roll", "steal", "build_settlement", "build_city", "longest_road", "largest_army") and player != "RED"
+            for kind, player, _ in new
+        ) or new == []  # a message about us has no event

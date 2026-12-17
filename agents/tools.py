@@ -23,9 +23,10 @@ class Tools:
             otherwise every event is read again.
     """
 
-    def __init__(self, obs: Observation, counter: CardCounter | None = None):
+    def __init__(self, obs: Observation, counter: CardCounter | None = None, notes: dict | None = None):
         self.obs = obs
         self._counter = counter or CardCounter(obs.me, obs.seats)
+        self._notes = {} if notes is None else notes  # kept between observations, for worth_reacting
 
     # ----- Building -----
 
@@ -105,6 +106,55 @@ class Tools:
         """
         self._counter.update(self.obs.events)
         return {c: self._counter.ranges(c) for c in self.obs.opponents}
+
+    # ----- Reacting to others -----
+
+    #: Builds that change the game enough to talk about.
+    BIG_EVENTS = ("build_settlement", "build_city", "largest_army", "longest_road")
+
+    def worth_reacting(self, obs: Observation | None = None) -> bool:
+        """True if something new and relevant happened since the last time you asked.
+
+        Use it in ``on_other_turn`` to skip the language model when nothing has changed:
+        that method is called up to 8 times in every turn of every opponent.
+
+        Relevant means:
+
+        - an offer that wasn't made to you, ended without a trade, and asked for cards you
+          hold: a chance to step in. Offers made to you were already answered in
+          ``respond_to_offer``;
+        - a message to you, or one that mentions your color;
+        - a 7, or the robber taking a card from you;
+        - a new settlement, city, Longest Road or Largest Army.
+
+        Each call only looks at what happened after the previous call.
+        """
+        obs = obs or self.obs
+        since = self._notes.get("reacted_at", -1)
+        events = [e for e in obs.events if e.time > since]
+        messages = [m for m in obs.messages if m.time > since and m.sender != obs.me]
+        self._notes["reacted_at"] = max([since, *(e.time for e in events), *(m.time for m in messages)])
+
+        me = obs.me
+        for e in events:
+            if e.player == me:
+                continue  # what we did ourselves
+            if e.type == "offer" and me not in e.data["to"] and self._unanswered(obs, e):
+                return True
+            if e.type == "roll" and e.data["total"] == 7:
+                return True
+            if e.type == "steal" and e.data["victim"] == me:
+                return True
+            if e.type in self.BIG_EVENTS:
+                return True
+        return any(m.to == me or me.lower() in m.text.lower() for m in messages)
+
+    @staticmethod
+    def _unanswered(obs: Observation, offer) -> bool:
+        """True if an offer ended without a trade and we hold what it asked for."""
+        offer_id = offer.data["offer_id"]
+        traded = any(e.type in ("trade", "gift") and e.data.get("offer_id") == offer_id for e in obs.events)
+        return not traded and all(obs.hand.get(r, 0) >= n for r, n in offer.data["want"].items())
 
     # ----- Trading -----
 

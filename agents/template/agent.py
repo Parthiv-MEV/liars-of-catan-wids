@@ -201,11 +201,15 @@ class MyAgent(Agent):
     def on_other_turn(self, obs):
         """Somebody else's turn. Called after their roll, and after everything they do.
 
+        That is up to 8 times in every turn of every opponent, so about 20 times per round.
+        Asking the language model each time makes games very slow. Ask only when
+        ``self.tools.worth_reacting()`` is true: something new happened that concerns you.
+
         Returns:
             ``ProposeTrade(...)`` to offer them a trade (once per turn), ``SendMessage(...)``,
             or None to do nothing.
         """
-        # TODO
+        # TODO: e.g.  if not self.tools.worth_reacting(): return None
         return None
 
     # ----- Talking and listening -----
