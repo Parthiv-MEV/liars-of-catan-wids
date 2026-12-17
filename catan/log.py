@@ -69,10 +69,8 @@ class LogWriter(Listener):
         elif type == "llm_call" and self.level == "compact":
             data.pop("messages", None)
         self._file.write(json.dumps({"type": type, **data}, separators=(",", ":"), default=str) + "\n")
-        if type == "result":
-            self.close()
-        elif data.get("event") == "turn_end":
-            self._file.flush()  # so that an interrupted game can still be read
+        if data.get("event") == "turn_end":
+            self._file.flush()  # so that the log can be read during the game
 
     def _shorten(self, decision: dict) -> dict:
         """Leave out what the log already has, or what this level doesn't keep."""

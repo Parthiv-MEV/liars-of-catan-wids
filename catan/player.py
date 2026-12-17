@@ -30,12 +30,19 @@ class Player:
         self.color: str | None = None
         self.obs: Observation | None = None  # the latest observation
         self._delegate = None
+        self._check = None
 
     def delegate(self, bot: str | None = None) -> Decision:
         """Let a built-in bot make the decision you are being asked for."""
         if self._delegate is None:
             raise RuntimeError("delegate() only works while the game is asking you for a decision")
         return self._delegate(bot or self.bot)
+
+    def problem_with(self, decision) -> str | None:
+        """What is wrong with a decision you are about to make, or None if it is fine."""
+        if self._check is None:
+            raise RuntimeError("problem_with() only works while the game is asking you for a decision")
+        return self._check(decision)
 
     def close_game(self) -> None:
         """Called by the framework after a game, for cleaning up."""

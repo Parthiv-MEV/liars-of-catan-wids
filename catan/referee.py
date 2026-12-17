@@ -117,6 +117,9 @@ class Listener:
     def record(self, type: str, data: dict) -> None:
         """``data`` always contains ``seq``, ``turn`` and ``phase``."""
 
+    def close(self) -> None:
+        """The game is over, or was interrupted."""
+
 
 class Referee:
     """Plays one game.
@@ -173,6 +176,13 @@ class Referee:
 
     def play(self) -> GameResult:
         """Play until someone wins or the turn limit is reached."""
+        try:
+            return self._play()
+        finally:  # also when a game is interrupted
+            for listener in self.listeners:
+                listener.close()
+
+    def _play(self) -> GameResult:
         self._record("header", self._header())
         # Before any event, so that agents can prepare their memory here.
         self._notify("on_game_start")
@@ -708,11 +718,11 @@ class Referee:
 
         def call():
             player.obs = question.obs
-            player._delegate = delegate
+            player._delegate, player._check = delegate, check
             try:
                 return getattr(player, method)(question.obs, *own_args)
             finally:
-                player._delegate = None
+                player._delegate = player._check = None
 
         question.call = self._start(color, call)
         return question

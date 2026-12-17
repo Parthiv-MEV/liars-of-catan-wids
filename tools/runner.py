@@ -64,10 +64,7 @@ def play_job(job: Job) -> dict:
         players[color] = load_player(spec)
         players[color].name = names[i] if names.count(names[i]) == 1 else f"{names[i]} #{names[: i + 1].count(names[i])}"
     writer = LogWriter(job.log, job.log_level, info={"players": job.players, **job.tags})
-    try:
-        result = Referee(players, seed=job.seed, config=job.config, listeners=[writer]).play()
-    finally:
-        writer.close()
+    result = Referee(players, seed=job.seed, config=job.config, listeners=[writer]).play()
     outcome = {"result": result.to_dict(), "seconds": time.perf_counter() - start}
     if job.analyze:
         from analysis.report import analyze, save

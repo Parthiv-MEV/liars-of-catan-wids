@@ -25,6 +25,8 @@ packages = ["agents", "agents.examples", "agents.template", "analysis", "catan",
 
 [tool.setuptools.package-data]
 analysis = ["data/*.jsonl"]
+llm = ["data/*.jsonl"]
+tools = ["data/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

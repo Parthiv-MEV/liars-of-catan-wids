@@ -26,7 +26,7 @@ from statistics import median
 
 from agents import load_player
 from analysis import accuracy
-from catan import GameConfig, play_game
+from catan import GameConfig, Listener, play_game
 from catan.types import show_cards
 from catan.value import COSTS, missing
 from llm import LLM, LLMConfig, LLMError
@@ -101,7 +101,7 @@ def play(config: LLMConfig, specs: list[str], seed: int, max_turns: int) -> dict
             players[color].llm = LLM(config)
     calls = []
 
-    class Calls:
+    class Calls(Listener):
         def record(self, type, data):
             if type == "llm_call":
                 calls.append(data)

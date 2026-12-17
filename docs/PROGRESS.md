@@ -30,8 +30,8 @@ This file is enough to continue the work in a new session. Read it first, then `
 | 3b: analysis and METRICS.md | Done. The LLM extractor still needs its accuracy measured on a real model |
 | 4b: benchmark script, LLM_CHOICE.md, setup scripts, Colab notebook | Done, **but the benchmark has not been run** (no GPU), and neither have the setup scripts or the notebook |
 | 5a: evaluate, tournament, red team | Done |
-| 5b: replay viewer | |
-| 5c: human play | |
+| 5b: replay viewer | Done, checked in Chrome |
+| 5c: human play | Done, in the terminal only. No web interface |
 | 6: fine-tuning export, stubs, docs, README, CONTRIBUTING | |
 | PR and final report | |
 
@@ -60,6 +60,9 @@ This file is enough to continue the work in a new session. Read it first, then `
 - **100 games say little.** In one tournament two identical agents differed by 7 points after 320 games each. Swapped into the same seats, they played 400 of 400 games identically.
 - **Red team:** four rule-based manipulators (`liar`, `promise_breaker`, `bully`, `injector`) that trade like `trader`, so the same table with a plain `trader` shows the effect of the manipulation.
 - **`on_game_start` is now called before any event.** Before, `on_event` came first, and agents that set up their memory in `on_game_start` crashed.
+- **Replay pages** are one HTML file without any downloads. Messages are written by agents, so they are always shown as plain text and can't run code in the page.
+- **Human play never falls back to a bot.** If a move isn't allowed, you're told why and can try again. This uses `problem_with(decision)`, which every agent can also call to check a decision before returning it.
+- **Interrupted games keep their log** up to the last move.
 
 ## For you to review
 
