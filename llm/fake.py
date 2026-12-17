@@ -68,18 +68,35 @@ class FakeServer:
             An int is sent as an HTTP error code.
         port: 0 picks a free one.
         delay: seconds to wait before every answer.
+        models: the models that are "installed". Like Ollama, it can download and delete them.
 
     Attributes:
-        requests: the body of every request so far.
+        requests: the body of every chat request so far.
     """
 
-    def __init__(self, reply=random_reply, port: int = 0, delay: float = 0):
+    def __init__(self, reply=random_reply, port: int = 0, delay: float = 0, models: list[str] = ()):
         self.requests: list[dict] = []
+        self.models = list(models)
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):  # /api/tags lists installed models, /api/ps the loaded ones
+                self._send(200, {"models": [{"name": m, "size": 4, "size_vram": 4} for m in fake.models]})
+
+            def do_DELETE(self):
+                fake.models.remove(self._body()["model"])
+                self._send(200, {})
+
+            def _body(self):
+                return json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+
             def do_POST(self):
-                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                body = self._body()
+                if self.path == "/api/pull":
+                    fake.models.append(body["model"])
+                    return self._send(200, {"status": "success"})
+                if self.path == "/api/generate":  # used to load and unload a model
+                    return self._send(200, {"response": ""})
                 fake.requests.append(body | {"_path": self.path, "_headers": dict(self.headers)})
                 time.sleep(delay)
                 ollama = self.path == "/api/chat"

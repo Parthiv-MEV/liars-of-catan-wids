@@ -44,6 +44,10 @@ class Player:
         """LLM calls since the last time this was called. Used for the log."""
         return []
 
+    def llm_usage(self) -> dict | None:
+        """Totals of all LLM calls, or None for players without an LLM."""
+        return None
+
     # ----- Being informed. Nothing to return. -----
 
     def on_game_start(self, obs: Observation) -> None: ...

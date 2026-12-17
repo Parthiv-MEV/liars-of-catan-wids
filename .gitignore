@@ -17,6 +17,7 @@ replays/
 *.jsonl.gz
 *.analysis.json
 !analysis/data/*.jsonl
+!llm/data/*.jsonl
 
 # LLM cache and model files
 .llm_cache/
@@ -28,3 +29,4 @@ checkpoints/
 .vscode/
 .idea/
 .DS_Store
+ollama.log

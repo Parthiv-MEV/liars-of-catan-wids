@@ -56,6 +56,20 @@ def summary(result, seconds: float) -> str:
     return "\n".join(lines)
 
 
+def llm_summary(players: dict) -> str:
+    """Calls, tokens and time of every agent that used a language model."""
+    lines = []
+    for color, player in players.items():
+        usage = player.llm_usage()
+        if usage and usage["calls"]:
+            tokens = usage["prompt_tokens"] + usage["reply_tokens"]
+            lines.append(
+                f"LLM use of {player.name} ({color}): {usage['calls']} calls ({usage['cache_hits']} from the cache), "
+                f"{tokens:,} tokens, {usage['seconds']:.0f} s, {usage['retries']} retries, {usage['failures']} failures"
+            )
+    return "\n".join(lines)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("players", nargs="+", metavar="PLAYER", help="3 or 4 players")
@@ -76,6 +90,8 @@ def main(argv=None):
     start = time.perf_counter()
     result = Referee(players, seed=args.seed, config=config, listeners=listeners).play()
     print("\n" + summary(result, time.perf_counter() - start))
+    if usage := llm_summary(players):
+        print(usage)
     print(f"Log: {path}")
 
 

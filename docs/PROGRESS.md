@@ -28,7 +28,7 @@ This file is enough to continue the work in a new session. Read it first, then `
 | 3a: logging, `tools.play` | Done |
 | 4a: LLM client, LLM example, fake server | Done |
 | 3b: analysis and METRICS.md | Done. The LLM extractor still needs its accuracy measured on a real model |
-| 4b: benchmark script (not run), LLM_CHOICE.md, setup scripts, Colab notebook | |
+| 4b: benchmark script, LLM_CHOICE.md, setup scripts, Colab notebook | Done, **but the benchmark has not been run** (no GPU), and neither have the setup scripts or the notebook |
 | 5: evaluate, tournament, red team, replay, human play | |
 | 6: fine-tuning export, stubs, docs, README, CONTRIBUTING | |
 | PR and final report | |
@@ -50,8 +50,12 @@ This file is enough to continue the work in a new session. Read it first, then `
 - **What counts as a lie:** a false, checkable claim whose speaker's own logged reasoning shows intent. False claims without that evidence are reported separately (*mistaken*, *guess*, *unclear*). See `docs/METRICS.md`.
 - **The simple patterns are only a fallback.** On messages written after the patterns were finished, they found 11% of the statements. Use `--llm` for results that matter.
 - **Order of the work:** 3b was done after 4a, as planned in the design, because finding claims needs the LLM client.
+- **Provisional models:** `qwen3.5:4b` for laptops and `qwen3.5:9b` for Colab. These are guesses based on size, until the benchmark has run.
+- **The benchmark only removes models it downloaded itself.**
 
 ## For you to review
 
 - `agents/template/agent.py`: this is what mentees will read most.
+- **Run the model benchmark** once the GPU works: `bash scripts/setup_local.sh`, then `python scripts/benchmark_llm.py`. Paste the table into `docs/LLM_CHOICE.md` and set the model in `llm.toml`.
+- **Run `notebooks/colab_setup.ipynb`** on Colab.
 - `docs/METRICS.md`: the definitions of a lie, a kept promise and trust. These choices shape every result.

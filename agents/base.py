@@ -74,6 +74,9 @@ class Agent(Player):
     def take_llm_calls(self) -> list[dict]:
         return self._llm.take_log() if self._llm else []
 
+    def llm_usage(self) -> dict | None:
+        return self._llm.usage if self._llm else None
+
     def close_game(self) -> None:
         self.memory.save()
 
