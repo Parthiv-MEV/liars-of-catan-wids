@@ -22,9 +22,9 @@ This file is enough to continue the work in a new session. Read it first, then `
 | Phase 0: engine notes and design | Done |
 | Phase 1: rules, observations, referee | Done |
 | 2a: offers at any point in a turn, timeouts | Done |
-| 2b: `Agent`, tools, memory, loading | |
-| 2c: trading baseline, choice of default opponents | |
-| 2d: template, rule-based example | |
+| 2b: `Agent`, tools, memory, loading | Done |
+| 2c: trading baseline, choice of default opponents | Done: `trader` |
+| 2d: template, rule-based example | Done |
 | 3a: logging | |
 | 4a: LLM client, LLM example, fake server | |
 | 3b: analysis and METRICS.md | |
@@ -38,5 +38,11 @@ This file is enough to continue the work in a new session. Read it first, then `
 - **Windows for other players:** one right after the roll and one after each action of the active player, at most 8 per turn (`max_windows_per_turn`). A player who can no longer propose or speak isn't asked. Passes aren't logged.
 - **Timeouts:** 10 s per decision, 120 s for agents with `uses_llm = True`. Both are game options, so mentees can't raise their own limit. Python can't stop a stuck thread, so a stuck agent is skipped (a bot plays) until it finishes, then it rejoins.
 - **Answers in parallel:** agents answering the same offer think at the same time.
+- **Default opponents are three `trader` bots**, not F. Three F bots make no offers and never trade with each other (0.00 trades per game). Traders make about 30. Numbers are in `docs/EVALUATION.md`; `scripts/compare_opponents.py` repeats them.
+- **`trader` waits 8 turns before repeating an offer.** This cut offers by a quarter without reducing trades. It matters because every offer costs an LLM agent one call.
+- **The template exists twice:** `agents/template/agent.py`, and a copy in `mentees/_template/` so mentees copy one folder. A test fails if they differ.
+- **Agents are named on the command line** by a short name (`trader`, `F`) or a file path. See `agents/loading.py`.
 
 ## For you to review
+
+- `agents/template/agent.py`: this is what mentees will read most.

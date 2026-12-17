@@ -243,7 +243,7 @@ Log levels:
 
 **Where LLM games are used.** They are slow, so:
 
-- `evaluate.py` defaults to **one agent against three F bots**.
+- `evaluate.py` defaults to **one agent against three `trader` bots** (changed from F bots, which never trade; see [EVALUATION.md](EVALUATION.md)).
 - Tables with four LLM agents are for the tournament.
 - The LLM example agent calls the LLM only for trades, chat and the robber. It delegates everything else.
 
@@ -264,7 +264,7 @@ Each step ends with passing tests and its own commits.
 | 1a | `LiarsGame`, rule fixes, random streams | Rule tests pass, including the Longest Road cases that fail today |
 | 1b | Observation, events, redealt copies for bots | Leak tests pass |
 | 1c | Referee, negotiation, chat, gifts, discards | Trade, card-conservation and termination tests pass |
-| 2 | `Agent`, tools, memory, adapters, template, rule-based example | Four unmodified templates finish a game |
+| 2 | `Agent`, tools, memory, adapters, trading baseline, template, rule-based example | Four unmodified templates finish a game |
 | 3a | Logging | Every card movement can be reconstructed from the log |
 | 4a | LLM client and LLM example, tested with a fake server | Works without a GPU |
 | 4b | Benchmark and model choice | Needs the GPU working |
@@ -282,6 +282,6 @@ Agreed on 18 December 2026:
 2. We wrap Catanatron instead of forking it.
 3. Unbacked offers are allowed, marked in the log, and not counted as lies by default.
 4. The project is licensed under GPL-3.0.
-5. Evaluation defaults to one agent against three F bots.
+5. Evaluation defaults to one agent against three bots. These were F bots at first. After measuring how much they trade, the default became the `trader` baseline.
 6. The default log level is `compact` for evaluation and the tournament, and `full` otherwise.
 7. Models are benchmarked one at a time and removed afterwards.
