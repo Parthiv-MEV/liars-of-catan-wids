@@ -171,6 +171,12 @@ class TestPromises:
         assert only(story("reject").rob("RED", "WHITE")).status == "broken"
         assert only(story("accept").rob("RED", "WHITE")).status == "void"
 
+    def test_threatening_everyone(self):
+        story = Story().go_to(1)
+        offer = story.offer("RED", {"ORE": 1}, {"WHEAT": 2})
+        story.say("RED", "Accept or I will rob you.", offer_id=offer)
+        assert only(story.go_to(5).rob("RED", "WHITE")).status == "kept"
+
     def test_revenge_only_counts_after_the_offence(self):
         text = "If you rob me, I'll rob you back."
         assert only(Story().go_to(1).say("RED", text, to="BLUE").go_to(5).rob("RED", "BLUE")).status == "void"

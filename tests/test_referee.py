@@ -340,6 +340,12 @@ class TestTimeouts:
         assert "SystemExit" in result.errors[0]["problem"]
 
 
+def test_on_game_start_comes_before_everything_else():
+    red = Scripted(bot="W")
+    play_game({"RED": red, "BLUE": Player("W"), "WHITE": Player("W")}, seed=1, config=GameConfig(max_turns=1))
+    assert red.calls[0][0] == "on_game_start"
+
+
 class TestWholeGames:
     @pytest.mark.parametrize("seed", range(12))
     def test_random_agents(self, seed):

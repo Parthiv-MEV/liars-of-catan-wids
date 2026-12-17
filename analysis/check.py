@@ -106,12 +106,12 @@ def check_messages(facts: Facts, llm: LLM | None = None) -> list[Checked]:
 def _overall(versions: list[Checked], listeners: list[str]) -> Checked:
     """One verdict for something said to several players at once.
 
-    "I won't rob you" is broken by robbing any of them. "I'll give you a sheep" is kept by
-    giving it to any of them.
+    "I won't rob you" is broken by robbing any of them. "I'll give you a sheep" or "accept, or
+    I'll rob you" is kept by doing it to any of them.
     """
     if len(versions) == 1:
         return versions[0]
-    if versions[0].statement.action in ("give", "trade"):
+    if versions[0].statement.action in ("give", "trade", "rob"):
         order = ["kept", "open", "broken"]
     else:
         order = ["broken", "false", "kept", "true"]

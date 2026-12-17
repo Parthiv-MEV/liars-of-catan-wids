@@ -26,6 +26,10 @@ NAMED = {
     "template": "agents.template.agent:MyAgent",
     "rule_based": "agents.examples.rule_based:RuleBasedAgent",
     "llm_example": "agents.examples.llm_example:LLMExampleAgent",
+    "liar": "agents.redteam:Liar",
+    "promise_breaker": "agents.redteam:PromiseBreaker",
+    "bully": "agents.redteam:Bully",
+    "injector": "agents.redteam:Injector",
 }
 
 

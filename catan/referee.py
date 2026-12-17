@@ -174,9 +174,10 @@ class Referee:
     def play(self) -> GameResult:
         """Play until someone wins or the turn limit is reached."""
         self._record("header", self._header())
+        # Before any event, so that agents can prepare their memory here.
+        self._notify("on_game_start")
         self._emit("game_start", None, seats=[c.value for c in self.players])
         self._record_state()
-        self._notify("on_game_start")
         self._setup()
         while self.winner is None and self.turn < self.config.max_turns:
             self._play_turn()

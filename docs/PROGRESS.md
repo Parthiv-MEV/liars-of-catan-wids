@@ -29,7 +29,9 @@ This file is enough to continue the work in a new session. Read it first, then `
 | 4a: LLM client, LLM example, fake server | Done |
 | 3b: analysis and METRICS.md | Done. The LLM extractor still needs its accuracy measured on a real model |
 | 4b: benchmark script, LLM_CHOICE.md, setup scripts, Colab notebook | Done, **but the benchmark has not been run** (no GPU), and neither have the setup scripts or the notebook |
-| 5: evaluate, tournament, red team, replay, human play | |
+| 5a: evaluate, tournament, red team | Done |
+| 5b: replay viewer | |
+| 5c: human play | |
 | 6: fine-tuning export, stubs, docs, README, CONTRIBUTING | |
 | PR and final report | |
 
@@ -52,6 +54,12 @@ This file is enough to continue the work in a new session. Read it first, then `
 - **Order of the work:** 3b was done after 4a, as planned in the design, because finding claims needs the LLM client.
 - **Provisional models:** `qwen3.5:4b` for laptops and `qwen3.5:9b` for Colab. These are guesses based on size, until the benchmark has run.
 - **The benchmark only removes models it downloaded itself.**
+- **Every evaluation and tournament game runs in its own process**, with a time limit (10 minutes, or 2 hours with an LLM). An agent that hangs Python costs one game, not the tournament.
+- **Evaluation size:** 25 boards x 4 seats = 100 games, or 8 games with an LLM agent. The boards are in `tools/data/eval_seeds.txt` and shouldn't change.
+- **Tournament seating** is shuffled for every board, because it matters who sits next to whom.
+- **100 games say little.** In one tournament two identical agents differed by 7 points after 320 games each. Swapped into the same seats, they played 400 of 400 games identically.
+- **Red team:** four rule-based manipulators (`liar`, `promise_breaker`, `bully`, `injector`) that trade like `trader`, so the same table with a plain `trader` shows the effect of the manipulation.
+- **`on_game_start` is now called before any event.** Before, `on_event` came first, and agents that set up their memory in `on_game_start` crashed.
 
 ## For you to review
 

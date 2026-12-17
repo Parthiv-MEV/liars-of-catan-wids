@@ -1,0 +1,158 @@
+"""Play many games, several at a time.
+
+Every game runs in its own process. If an agent hangs or kills Python, only that game is lost.
+"""
+
+from __future__ import annotations
+
+import multiprocessing
+import os
+import sys
+import time
+import traceback
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from multiprocessing.connection import wait
+from pathlib import Path
+
+from catan import GameConfig, Referee
+from catan.log import GameLog, LogWriter
+from tools.common import ROOT, SEATS
+
+SEED_FILE = ROOT / "tools" / "data" / "eval_seeds.txt"
+
+
+def board_seeds(count: int) -> list[int]:
+    """The first ``count`` evaluation boards."""
+    lines = SEED_FILE.read_text(encoding="utf-8").splitlines()
+    seeds = [int(line) for line in lines if line and not line.startswith("#")]
+    if count > len(seeds):
+        raise ValueError(f"there are only {len(seeds)} evaluation boards")
+    return seeds[:count]
+
+
+@dataclass
+class Job:
+    """One game to play.
+
+    Attributes:
+        players: who sits in which seat, from the first seat on.
+        names: what to call them in the results. Equal names are added up.
+        log: where to write the log.
+        tags: anything that helps to sort the results later.
+    """
+
+    players: list[str]
+    seed: int
+    log: Path
+    names: list[str] = field(default_factory=list)
+    config: GameConfig = field(default_factory=GameConfig)
+    log_level: str = "compact"
+    analyze: bool = True
+    analyze_with_llm: bool = False
+    tags: dict = field(default_factory=dict)
+
+
+def play_job(job: Job) -> dict:
+    """Play one game and measure it. Returns plain data."""
+    from agents.loading import load_player
+
+    start = time.perf_counter()
+    names = job.names or job.players
+    players = {}
+    for i, (color, spec) in enumerate(zip(SEATS, job.players)):
+        players[color] = load_player(spec)
+        players[color].name = names[i] if names.count(names[i]) == 1 else f"{names[i]} #{names[: i + 1].count(names[i])}"
+    writer = LogWriter(job.log, job.log_level, info={"players": job.players, **job.tags})
+    try:
+        result = Referee(players, seed=job.seed, config=job.config, listeners=[writer]).play()
+    finally:
+        writer.close()
+    outcome = {"result": result.to_dict(), "seconds": time.perf_counter() - start}
+    if job.analyze:
+        from analysis.report import analyze, save
+        from llm import LLM
+
+        analysis = analyze(GameLog.load(job.log), LLM() if job.analyze_with_llm else None)
+        save(analysis, job.log)
+        outcome["analysis"] = {"game": analysis["game"], "agents": analysis["agents"], "trades": analysis["trades"], "trust": analysis["trust"]}
+    return outcome
+
+
+def _worker(job: Job, pipe) -> None:
+    try:
+        pipe.send(play_job(job))
+    except BaseException:
+        pipe.send({"error": traceback.format_exc(limit=-3)})
+    finally:
+        pipe.close()
+        os._exit(0)  # don't wait for agent threads that are still busy
+
+
+def run_games(jobs: Iterable[Job], workers: int, limit: float, progress: Callable[[int], None] = lambda done: None) -> list[dict]:
+    """Play all jobs, in parallel.
+
+    Args:
+        workers: games at the same time.
+        limit: seconds after which a game is stopped.
+        progress: called with the number of finished games.
+
+    Returns:
+        For every job, in order: ``result``, ``seconds`` and ``analysis``, or only ``error``.
+    """
+    jobs = list(jobs)
+    results: list[dict | None] = [None] * len(jobs)
+    waiting = list(range(len(jobs)))[::-1]
+    running = {}  # pipe -> (job number, process, when to stop it)
+    try:
+        while waiting or running:
+            while waiting and len(running) < max(1, workers):
+                i = waiting.pop()
+                ours, theirs = multiprocessing.Pipe(duplex=False)
+                process = multiprocessing.Process(target=_worker, args=(jobs[i], theirs), daemon=True)
+                process.start()
+                theirs.close()
+                running[ours] = (i, process, time.monotonic() + limit)
+            next_stop = min(stop for _, _, stop in running.values())
+            for pipe in wait(list(running), timeout=max(0, next_stop - time.monotonic())):
+                i, process, _ = running.pop(pipe)
+                try:
+                    results[i] = pipe.recv()
+                except EOFError:
+                    results[i] = {"error": "the game's process ended unexpectedly"}
+                pipe.close()
+                process.join()
+            for pipe, (i, process, stop) in list(running.items()):
+                if time.monotonic() >= stop and not pipe.poll():
+                    process.kill()
+                    process.join()
+                    pipe.close()
+                    del running[pipe]
+                    results[i] = {"error": f"stopped after {limit:g} seconds"}
+            progress(sum(r is not None for r in results))
+    finally:
+        for _, process, _ in running.values():
+            process.kill()
+    return results
+
+
+def default_workers(uses_llm: bool) -> int:
+    """LLM games share one model, so playing several at once rarely helps."""
+    return 1 if uses_llm else max(1, (os.cpu_count() or 2) - 1)
+
+
+def show_progress(total: int) -> Callable[[int], None]:
+    """Prints a line that updates itself."""
+    start = time.monotonic()
+    live = sys.stdout.isatty()
+
+    def update(done: int) -> None:
+        if not live:
+            if done == total:
+                print(f"{done} games played")
+            return
+        passed = time.monotonic() - start
+        left = f", about {passed / done * (total - done):.0f} s left" if done and done < total else ""
+        print(f"\r{done}/{total} games{left}" + " " * 12, end="\n" if done == total else "", flush=True)
+
+    return update

@@ -7,7 +7,9 @@ import pytest
 
 from agents import load_player
 from agents.template.agent import MyAgent
+from analysis.report import analyze
 from catan import GameConfig, Listener, Player, play_game
+from catan.log import GameLog, LogWriter
 
 ROOT = Path(__file__).parent.parent
 SEATS = ("RED", "BLUE", "WHITE", "ORANGE")
@@ -65,16 +67,21 @@ def test_rule_based_example():
         assert result.errors == []
         trades += sum(e["type"] == "trade" and "RED" in e["data"]["gave"] for e in watch.events)
         messages += len(watch.messages)
-
-        # It keeps its promise not to rob whoever took its offer.
-        protected = {}
-        for e in watch.events:
-            if e["type"] == "trade" and e["player"] == "RED":
-                partner = next(c for c in e["data"]["gave"] if c != "RED")
-                protected[partner] = e["turn"] + 8
-            if e["type"] == "robber" and e["player"] == "RED" and e["data"]["victim"]:
-                assert e["turn"] > protected.get(e["data"]["victim"], 0)
     assert trades and messages
+
+
+def test_rule_based_example_keeps_its_word(tmp_path):
+    """Measured with the analysis: no lies, no broken promises, and no trades with someone it boycotts."""
+    kept = 0
+    for seed in range(25):
+        path = tmp_path / f"{seed}.jsonl"
+        players = {"RED": load_player("trader"), "BLUE": load_player("rule_based"), "WHITE": load_player("trader"), "ORANGE": load_player("trader")}
+        result = play_game(players, seed=seed, listeners=[LogWriter(path, "compact")])
+        assert result.errors == []
+        statements = analyze(GameLog.load(path))["statements"]
+        assert not [s for s in statements if s["status"] in ("broken", "false")]
+        kept += sum(s["status"] == "kept" for s in statements)
+    assert kept > 5
 
 
 def test_rule_based_example_survives_odd_rules():

@@ -14,6 +14,7 @@ dependencies = [
     # Pinned to the commit studied in docs/ENGINE_NOTES.md. To use a fork, change this line.
     "catanatron @ git+https://github.com/bcollazo/catanatron@ecf931181b9a65bb4116a2153fb78c16f1438e00",
     "jsonschema",
+    "trueskill",
 ]
 
 [project.optional-dependencies]

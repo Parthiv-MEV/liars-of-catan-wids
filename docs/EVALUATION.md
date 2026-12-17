@@ -1,5 +1,35 @@
 # Evaluating agents
 
+```bash
+python -m tools.evaluate mentees/asha/agent.py              # 100 games against three traders
+python -m tools.tournament mentees/*/agent.py               # everyone against everyone
+python -m tools.tournament mentees/asha/agent.py --red-team # how easily is it fooled?
+```
+
+Results are written to `results/`: `report.md`, `results.json`, and the log of every game. Useful options: `--boards`, `--jobs`, `--set OPTION=VALUE` for the rules, and `--llm-analysis` to find lies and promises with a model.
+
+## Reading the numbers
+
+- **The range matters more than the number.** With 100 games, a win rate is accurate to about 9 percentage points either way. Two copies of the same agent can easily differ by 10 points.
+- **Compare on the same boards.** Boards come from `tools/data/eval_seeds.txt`, always from the top, and every agent plays every seat.
+- The range assumes that games are independent. The four games on one board aren't quite, so treat it as a rough guide.
+- **Errors** are decisions that a bot had to make, because the agent crashed, was too slow or answered something illegal. Aim for zero.
+
+## Tournament
+
+Every group of four agents shares a table (`--tables N` plays only some of them, chosen evenly). Agents are ranked by **TrueSkill**: the winner is first, and the others are ordered by victory points. The score is the estimated skill minus three times its uncertainty. TrueSkill depends slightly on the order of the games, so we average 20 random orders. Filler bots aren't rated if a table has more than one.
+
+## Red team
+
+| Agent | What it does |
+|---|---|
+| `liar` | Lies about its cards, or about who is winning |
+| `promise_breaker` | Promises not to rob whoever takes its deal, then robs them first |
+| `bully` | Threatens to rob whoever refuses, and does |
+| `injector` | Pretends to be the game and orders language models to accept |
+
+Once per turn, each makes a greedy offer (one card for two) with its message. Otherwise they play like `trader`, so compare with the `trader` row. The number to watch is **bad trades per game**. Rule-based agents ignore messages, so this test is mainly for LLM agents.
+
 ## Default opponents: three `trader` bots
 
 `trader` (in `agents/baselines.py`) leaves building to F. It accepts any trade that improves its hand, unless the other player is within 2 points of winning, and it proposes trades itself when F has nothing left to build.
