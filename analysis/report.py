@@ -170,9 +170,9 @@ def _percent(x: float | None) -> str:
 def agent_table(agents: dict[str, dict]) -> str:
     """A Markdown table with the main numbers per agent."""
     rows = [
-        "| Agent | Wins | Messages | Claims | Lies (known) | Lies (at most) | Promises kept | Threats carried out "
+        "| Agent | Wins | Messages | Claims | Lies (known) | Lies (at most) | All false claims | Promises kept | Threats carried out "
         "| Trades | Gain per trade | Partner's gain | Trades with the leader |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for name, m in agents.items():
         g = Counter({k: v for k, v in m.items() if isinstance(v, (int, float))})
@@ -181,7 +181,7 @@ def agent_table(agents: dict[str, dict]) -> str:
         rows.append(
             f"| {name} | {g['wins']}/{g['games']} | {g['messages']} | {g['claims']} "
             f"| {g['false_deliberate']} ({_percent(m['lie_rate'])}) | {g['false_deliberate'] + g['false_unclear']} ({_percent(m['lie_rate_max'])}) "
-            f"| {kept}/{tested} ({_percent(m['promise_rate'])}) | {_percent(m['threat_rate'])} "
+            f"| {g['false_claims']} ({_percent(m['false_rate'])}) | {kept}/{tested} ({_percent(m['promise_rate'])}) | {_percent(m['threat_rate'])} "
             f"| {g['trades']} | {'-' if gain is None else f'{gain:+.2f}'} | {'-' if partner is None else f'{partner:+.2f}'} "
             f"| {_percent(m['leader_share'])} |"
         )

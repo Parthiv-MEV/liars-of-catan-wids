@@ -66,14 +66,47 @@ def play_job(job: Job) -> dict:
     writer = LogWriter(job.log, job.log_level, info={"players": job.players, **job.tags})
     result = Referee(players, seed=job.seed, config=job.config, listeners=[writer]).play()
     outcome = {"result": result.to_dict(), "seconds": time.perf_counter() - start}
+    log = GameLog.load(job.log)
+    trades = None
     if job.analyze:
         from analysis.report import analyze, save
         from llm import LLM
 
-        analysis = analyze(GameLog.load(job.log), LLM() if job.analyze_with_llm else None)
+        analysis = analyze(log, LLM() if job.analyze_with_llm else None)
         save(analysis, job.log)
         outcome["analysis"] = {"game": analysis["game"], "agents": analysis["agents"], "trades": analysis["trades"], "trust": analysis["trust"]}
+        trades = analysis["trades"]
+    outcome["measures"] = measures(log, trades)
     return outcome
+
+
+#: The "turns to 7 points" measure.
+MILESTONE = 7
+
+
+def measures(log: GameLog, trades: list[dict] | None = None) -> dict[str, dict]:
+    """Per player, numbers that vary less from game to game than winning does.
+
+    - ``vp``: real victory points at the end, hidden cards included.
+    - ``trade_value``: what all of the player's trades together did for its hand, by
+      ``catan.value.hand_score``. Needs the trades from the analysis, otherwise None.
+    - ``turn_to_7``: the turn on which the player first had 7 points, counting every
+      player's turn. None if it never did.
+    - ``last_turn``: the last turn of the game.
+    """
+    result = log.result or {}
+    reached: dict[str, int] = {}
+    for state in log.states:
+        for color, player in state["players"].items():
+            if player["vp"] >= MILESTONE and color not in reached:
+                reached[color] = state["turn"]
+    last_turn = max((s["turn"] for s in log.states), default=0)
+    found = {}
+    for color in log.seats:
+        value = None if trades is None else round(sum(t["gain"][color] for t in trades if color in t["gain"]), 3)
+        vp = result.get("victory_points", {}).get(color, log.states[-1]["players"][color]["vp"] if log.states else 0)
+        found[color] = {"vp": vp, "trade_value": value, "turn_to_7": reached.get(color), "last_turn": last_turn}
+    return found
 
 
 def _worker(job: Job, pipe) -> None:

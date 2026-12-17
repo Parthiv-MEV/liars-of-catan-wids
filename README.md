@@ -62,10 +62,11 @@ Two examples to learn from: `agents/examples/rule_based.py`, and `agents/example
 | Find lies and broken promises in a game | `python -m analysis logs/<game>.jsonl --llm` |
 | Watch a replay in your browser | `python -m tools.replay logs/<game>.jsonl --open` |
 | Measure your agent (100 games) | `python -m tools.evaluate mentees/asha/agent.py` |
+| **Did my change help?** Same boards, dice and seats for both | `python -m tools.compare mentees/asha/agent.py mentees/asha/old.py` |
 | Let many agents compete | `python -m tools.tournament mentees/*/agent.py` |
 | How easily is it fooled? | `python -m tools.tournament mentees/asha/agent.py --red-team` |
 
-Add `--help` to any of them for more. Without `--llm`, the analysis uses simple patterns that miss most lies and promises.
+To compare two versions of your agent, use `tools.compare`, not two separate evaluations: it needs far fewer games to show a difference. Add `--help` to any of these commands for more. Without `--llm`, the analysis uses simple patterns that miss most lies and promises.
 
 **Players** can be files, agents from this repo (`trader`, `rule_based`, `llm_example`, and the manipulative `liar`, `promise_breaker`, `bully`, `injector`) or Catanatron's bots (`F`, `W`, `R`, `AB:2` and others). Mix them as you like. The usual opponent is `trader`, because Catanatron's own bots hardly trade.
 

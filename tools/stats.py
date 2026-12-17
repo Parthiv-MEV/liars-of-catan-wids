@@ -19,6 +19,42 @@ def wilson(wins: int, games: int, z: float = 1.96) -> tuple[float, float]:
     return max(0.0, (middle - spread) / bottom), min(1.0, (middle + spread) / bottom)
 
 
+#: Two-sided 95% quantiles of Student's t distribution, by degrees of freedom.
+_T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
+        12: 2.179, 15: 2.131, 20: 2.086, 24: 2.064, 25: 2.060, 30: 2.042, 40: 2.021, 50: 2.009, 60: 2.000, 120: 1.980}  # fmt: skip
+
+
+def t95(df: int) -> float:
+    """The factor for a 95% confidence interval of a mean of ``df + 1`` numbers."""
+    if df < 1:
+        return float("inf")
+    known = [d for d in _T95 if d <= df]
+    return _T95[max(known)] if df <= 120 else 1.96  # rounding down the df is slightly cautious
+
+
+def mean_interval(values: list[float]) -> tuple[float, float, float]:
+    """The mean, and a 95% confidence interval for it: ``(mean, low, high)``.
+
+    Assumes the values are independent. With fewer than two, the interval is infinite.
+    """
+    n = len(values)
+    if n == 0:
+        return (float("nan"), float("-inf"), float("inf"))
+    mean = sum(values) / n
+    if n < 2:
+        return (mean, float("-inf"), float("inf"))
+    spread = sqrt(sum((v - mean) ** 2 for v in values) / (n - 1)) / sqrt(n)
+    return (mean, mean - t95(n - 1) * spread, mean + t95(n - 1) * spread)
+
+
+def median(values: list[float]) -> float | None:
+    values = sorted(values)
+    if not values:
+        return None
+    middle = len(values) // 2
+    return values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2
+
+
 def trueskill_ratings(games: list[dict[str, int]], orders: int = 20, seed: int = 0) -> dict[str, tuple[float, float]]:
     """Rate players from the ranks they got in many games.
 

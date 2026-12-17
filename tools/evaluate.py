@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import time
 from pathlib import Path
 
@@ -20,7 +21,7 @@ from agents.loading import load_player, player_name
 from analysis.report import agent_table, combine
 from tools.common import add_game_options, read_config, run
 from tools.runner import Job, board_seeds, default_workers, run_games, show_progress
-from tools.stats import rate
+from tools.stats import mean_interval, median, rate
 
 OPPONENTS = ["trader", "trader", "trader"]
 
@@ -47,9 +48,14 @@ def summarize(agent: str, jobs: list[Job], outcomes: list[dict]) -> dict:
     wins_by_seat = [[0, 0] for _ in jobs[0].players]
     points = turns = trades = errors = 0
     problems: dict[str, int] = {}
+    trade_values, to_seven = [], []
     for job, outcome in played:
         result, seat = outcome["result"], job.tags["seat"]
         color = result["seats"][seat]
+        mine = outcome["measures"][color]
+        if mine["trade_value"] is not None:
+            trade_values.append(mine["trade_value"])
+        to_seven.append(mine["turn_to_7"])
         wins_by_seat[seat][0] += result["winner"] == color
         wins_by_seat[seat][1] += 1
         points += result["victory_points"][color]
@@ -69,6 +75,10 @@ def summarize(agent: str, jobs: list[Job], outcomes: list[dict]) -> dict:
         "unfinished": sum(o["result"]["winner"] is None for _, o in played),
         "failed": [{"seed": j.seed, "seat": j.tags["seat"], "error": o["error"]} for j, o in zip(jobs, outcomes) if "error" in o],
         "points": points / games if games else 0,
+        "points_interval": mean_interval([o["measures"][o["result"]["seats"][j.tags["seat"]]]["vp"] for j, o in played])[1:],
+        "trade_value": mean_interval(trade_values) if trade_values else None,
+        "turn_to_7": _finite(median([math.inf if t is None else t for t in to_seven])),
+        "reached_7": sum(t is not None for t in to_seven),
         "turns": turns / games if games else 0,
         "trades": trades / games if games else 0,
         "errors": errors,
@@ -91,7 +101,9 @@ def report(s: dict, opponents: list[str], boards: int, llm_analysis: bool) -> st
         "|---|---|",
         f"| **Win rate** | **{rate(s['wins'], s['games'])}** (an average player wins {1 / table:.0%}) |",
         f"| Win rate by seat | {', '.join(f'{w}/{n}' for w, n in s['wins_by_seat'])} |",
-        f"| Victory points | {s['points']:.1f} on average |",
+        f"| Victory points | {s['points']:.2f} on average ({s['points_interval'][0]:.2f} to {s['points_interval'][1]:.2f}) |",
+        f"| Trade value | {_trade_value(s['trade_value'])} |",
+        f"| Turns to 7 points | {_turns_to_seven(s)} |",
         f"| Game length | {s['turns']:.0f} turns |",
         f"| Trades | {per_game('trades'):.1f} per game ({s['trades']:.1f} for the whole table) |",
         f"| Errors | {s['errors']} (a bot decided instead) |",
@@ -106,7 +118,12 @@ def report(s: dict, opponents: list[str], boards: int, llm_analysis: bool) -> st
             f"| LLM time | {me['llm_seconds'] / s['games'] / 60:.1f} minutes per game |",
             f"| Wins per million tokens | {wins / tokens * 1e6:.2f} |" if tokens else "| Wins per million tokens | - |",
         ]
-    lines += ["", "The range is a 95% confidence interval. To compare two agents, play the same boards and look for ranges that don't overlap."]
+    lines += [
+        "",
+        "Ranges are 95% confidence intervals. Victory points and trade value vary less than wins, so they show a difference sooner. "
+        "*Trade value* is what all of the agent's trades did for its hand in one game. *Turns to 7 points* counts every player's turn. "
+        "To compare two agents, use `python -m tools.compare`, which plays both on the same boards, dice and seats.",
+    ]
     lines += ["", "## Trading, lies and promises", "", agent_table(s["agents"]), ""]
     if not llm_analysis and any(m.get("messages") for m in s["agents"].values()):
         lines.append("Claims and promises were found with simple patterns, which miss most of them. Use `--llm-analysis` for real numbers.")
@@ -118,6 +135,24 @@ def report(s: dict, opponents: list[str], boards: int, llm_analysis: bool) -> st
             last = f["error"].strip().splitlines()[-1]
             lines.append(f"- Board {f['seed']}, seat {f['seat'] + 1}: {last}")
     return "\n".join(lines) + "\n"
+
+
+def _finite(x):
+    return None if x is None or math.isinf(x) else x
+
+
+def _trade_value(interval) -> str:
+    if interval is None:
+        return "-"
+    mean, low, high = interval
+    return f"{mean:+.2f} per game ({low:+.2f} to {high:+.2f})"
+
+
+def _turns_to_seven(s: dict) -> str:
+    if not s["games"]:
+        return "-"
+    middle = "never in most games" if s["turn_to_7"] in (None, math.inf) else f"turn {s['turn_to_7']:.0f} (median)"
+    return f"{middle}, reached in {s['reached_7']} of {s['games']} games"
 
 
 def main(argv=None):

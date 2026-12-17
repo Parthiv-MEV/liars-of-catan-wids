@@ -136,3 +136,47 @@ def test_red_team_does_what_it_says(tmp_path):
     assert seen["promise_breaker"]["promise_rate"] < 0.6 and seen["promise_breaker"]["promises_insincere"] > 0
     assert seen["bully"]["threat_rate"] > 0.8
     assert seen["injector"]["messages"] > 0
+
+
+def test_compare(tmp_path):
+    from tools import compare
+
+    compare.main(["F", "template", "--boards", "2", "--out", str(tmp_path / "same")])
+    same = json.loads((tmp_path / "same" / "results.json").read_text())
+    # The template plays like F, so the twin games are identical.
+    assert same["pairs"] == 8 and same["only_a_won"] == same["only_b_won"] == 0
+    assert all(d["difference"] == 0 and d["boards"] == 2 for d in same["differences"].values())
+
+    compare.main(["trader", "W", "--boards", "6", "--out", str(tmp_path / "different")])
+    different = json.loads((tmp_path / "different" / "results.json").read_text())["differences"]
+    assert different["Victory points"]["low"] > 1 and different["Win rate"]["difference"] > 0
+    report = (tmp_path / "different" / "report.md").read_text()
+    assert "| Victory points |" in report and "**A is better**" in report
+    assert re.search(r"\| trader \| \d+/24 \|", report) and re.search(r"\| W \| \d+/24 \|", report)  # only their own games
+
+
+def test_measures(tmp_path):
+    from catan import play_game
+    from catan.log import GameLog, LogWriter
+    from agents import load_player
+    from analysis.report import analyze
+    from tools.runner import measures
+
+    path = tmp_path / "g.jsonl"
+    result = play_game({c: load_player("trader") for c in ("RED", "BLUE", "WHITE", "ORANGE")}, seed=4, listeners=[LogWriter(path)])
+    log = GameLog.load(path)
+    found = measures(log, analyze(log)["trades"])
+    assert {c: m["vp"] for c, m in found.items()} == result.victory_points
+    assert found[result.winner]["turn_to_7"] <= result.turns
+    best = {c: max(s["players"][c]["vp"] for s in log.states) for c in log.seats}
+    assert all((m["turn_to_7"] is None) == (best[c] < 7) for c, m in found.items())  # points can also go down
+    assert all(m["trade_value"] is not None for m in found.values())
+    assert measures(log)["RED"]["trade_value"] is None
+
+
+def test_mean_interval():
+    from tools.stats import mean_interval, t95
+
+    mean, low, high = mean_interval([1, 2, 3, 4])
+    assert mean == 2.5 and (low, high) == pytest.approx((0.446, 4.554), abs=0.001)  # textbook t interval
+    assert t95(1000) == 1.96 and mean_interval([1])[1] == float("-inf")
