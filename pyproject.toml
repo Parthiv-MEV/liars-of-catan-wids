@@ -13,13 +13,14 @@ license-files = ["LICENSE"]
 dependencies = [
     # Pinned to the commit studied in docs/ENGINE_NOTES.md. To use a fork, change this line.
     "catanatron @ git+https://github.com/bcollazo/catanatron@ecf931181b9a65bb4116a2153fb78c16f1438e00",
+    "jsonschema",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["agents", "agents.examples", "agents.template", "catan", "tools"]
+packages = ["agents", "agents.examples", "agents.template", "catan", "llm", "tools"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

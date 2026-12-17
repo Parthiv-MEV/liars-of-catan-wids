@@ -174,9 +174,10 @@ class Observation:
             lines.append(f"  Settlements: {places(p.settlements)}. Cities: {places(p.cities)}.")
             if p.ports:
                 lines.append(f"  Harbors: {', '.join(p.ports)}.")
-        if self.events and max_events:
+        recent = [e for e in self.events[-3 * max_events :] if e.type not in ("turn_start", "turn_end")]
+        if recent and max_events:
             lines += ["", "Recent events:"]
-            lines += [f"- [turn {e.turn}] {describe_event(e)}" for e in self.events[-max_events:]]
+            lines += [f"- [turn {e.turn}] {describe_event(e)}" for e in recent[-max_events:]]
         if self.messages and max_messages:
             lines += ["", "Recent messages:"]
             for m in self.messages[-max_messages:]:

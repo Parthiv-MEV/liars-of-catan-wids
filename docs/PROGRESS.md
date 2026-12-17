@@ -26,7 +26,7 @@ This file is enough to continue the work in a new session. Read it first, then `
 | 2c: trading baseline, choice of default opponents | Done: `trader` |
 | 2d: template, rule-based example | Done |
 | 3a: logging, `tools.play` | Done |
-| 4a: LLM client, LLM example, fake server | |
+| 4a: LLM client, LLM example, fake server | Done |
 | 3b: analysis and METRICS.md | |
 | 4b: benchmark script (not run), LLM_CHOICE.md, setup scripts, Colab notebook | |
 | 5: evaluate, tournament, red team, replay, human play | |
@@ -43,6 +43,10 @@ This file is enough to continue the work in a new session. Read it first, then `
 - **The template exists twice:** `agents/template/agent.py`, and a copy in `mentees/_template/` so mentees copy one folder. A test fails if they differ.
 - **Agents are named on the command line** by a short name (`trader`, `F`) or a file path. See `agents/loading.py`.
 - **Log size:** observations leave out the event history and the board, which are already in the log. A full log is about 1 MB per game and a compact one 0.35 MB. `log.observation(decision)` rebuilds the whole observation.
+- **LLM client uses Ollama's own API**, not the OpenAI-style one. Ollama's default context is 4096 tokens on GPUs under 24 GB, and only its own API lets a request change that.
+- **No `openai` package.** The client uses Python's standard library, plus `jsonschema` to check answers.
+- **`self.llm` needs `uses_llm = True`** in the class, so that agents also get the longer time limit.
+- **LLM cost, measured with the fake server:** about 60 calls per game for one LLM example against three traders, 140 for four of them, at about 800 prompt tokens each. Real models will trade and talk differently.
 
 ## For you to review
 

@@ -239,7 +239,7 @@ Log levels:
 5. **One model at a time:** pull it, benchmark it, then remove it with `ollama rm`, because disk space is tight. The chosen model is pulled again at the end.
 6. **Choose** the model with the best trade accuracy among those that pass. Report everything in `LLM_CHOICE.md`, including failures.
 
-**Rough budget.** Bot games last a median of 81 turns. At 4 to 8 LLM calls per turn, that is about 300 to 650 calls, or 10 to 22 minutes at 2 seconds each. This is an estimate until Phase 4 measures it. The limits in section 3 are the main way to control it.
+**Rough budget (before building the example).** The finished example agent turned out to need far fewer calls: about 60 per game, or 140 for four of them. The original estimate was: bot games last a median of 81 turns. At 4 to 8 LLM calls per turn, that is about 300 to 650 calls, or 10 to 22 minutes at 2 seconds each. This is an estimate until Phase 4 measures it. The limits in section 3 are the main way to control it.
 
 **Where LLM games are used.** They are slow, so:
 
@@ -247,7 +247,7 @@ Log levels:
 - Tables with four LLM agents are for the tournament.
 - The LLM example agent calls the LLM only for trades, chat and the robber. It delegates everything else.
 
-**Backends.** One OpenAI-compatible client covers local Ollama, Ollama on Colab and any API; the config file only changes the URL and model. Several games share one server.
+**Backends.** One client covers local Ollama, Ollama on Colab and any OpenAI-compatible API. The config file picks the backend. Ollama is called through its own API, because its OpenAI-style one can't set the context size and would cut long prompts silently. Several games share one server.
 
 ## 8. Folders
 

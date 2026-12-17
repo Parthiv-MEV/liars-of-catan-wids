@@ -9,6 +9,7 @@ from agents.memory import Memory
 from agents.tools import Tools
 from catan.bots import DEFAULT_BOT
 from catan.player import Player
+from llm import LLM
 
 
 class Agent(Player):
@@ -57,9 +58,26 @@ class Agent(Player):
             self._tools = Tools(self.obs, self._counter)
         return self._tools
 
+    @property
+    def llm(self) -> LLM:
+        """The language model set in ``llm.toml``. See docs/LLM.md."""
+        if not self.uses_llm:
+            raise RuntimeError("to use self.llm, write uses_llm = True in your class; you also get more time then")
+        if self._llm is None:
+            self._llm = LLM()
+        return self._llm
+
+    @llm.setter
+    def llm(self, value: LLM) -> None:
+        self._llm = value
+
+    def take_llm_calls(self) -> list[dict]:
+        return self._llm.take_log() if self._llm else []
+
     def close_game(self) -> None:
         self.memory.save()
 
+    _llm: LLM | None = None
     _tools: Tools | None = None
     _counter: CardCounter | None = None
     _events_read = 0

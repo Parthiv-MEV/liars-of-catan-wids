@@ -1,0 +1,35 @@
+# Which language model the agents use. docs/LLM.md explains every option.
+#
+# Switch backends by changing this one line, or for one run:
+#     LIARS_LLM=colab python -m tools.play ...
+backend = "local"
+
+[defaults]
+temperature = 0.7
+max_tokens = 400      # longest reply
+timeout = 60          # seconds per request
+think = false         # thinking models: think before answering? Much slower
+context = 8192        # tokens the model can read at once (Ollama only)
+cache = true          # reuse the answer to an identical prompt
+cache_dir = ".llm_cache"
+
+# Ollama on this computer. Also right inside the Colab notebook, where everything
+# runs on the same machine.
+[local]
+api = "ollama"
+url = "http://localhost:11434"
+model = "qwen3.5:4b"   # provisional: see docs/LLM_CHOICE.md
+
+# Ollama on another machine, e.g. Colab behind a tunnel. Put its address here, or in LIARS_LLM_URL.
+[colab]
+api = "ollama"
+url = ""
+model = "qwen3.5:9b"   # provisional: see docs/LLM_CHOICE.md
+
+# Any service with an OpenAI-compatible API. The key comes from an environment variable,
+# never from this file.
+[api]
+api = "openai"
+url = "https://api.example.com/v1"
+model = ""
+key_env = "LIARS_LLM_KEY"

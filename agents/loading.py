@@ -25,6 +25,7 @@ NAMED = {
     "trader": "agents.baselines:TraderBot",
     "template": "agents.template.agent:MyAgent",
     "rule_based": "agents.examples.rule_based:RuleBasedAgent",
+    "llm_example": "agents.examples.llm_example:LLMExampleAgent",
 }
 
 
