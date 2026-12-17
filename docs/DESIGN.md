@@ -69,6 +69,8 @@ The last row fixes a real problem for evaluation. In Catanatron the bots' lookah
 
 An offer has `give`, `want`, `to` (one player or everyone) and an optional message. One side is always the active player.
 
+An accepted offer to **one** player goes through at once. For an offer to **everyone**, the proposer still chooses.
+
 1. Everyone addressed answers **accept**, **reject** or **counter**, each with an optional message. They answer at the same time and the answers are then revealed. This avoids a seat-order advantage and lets LLM calls run in parallel.
 2. The proposer picks one acceptor, accepts a counter-offer, makes a new offer, or walks away.
 3. Before any cards move, the referee checks that both sides hold them. If not, the trade is cancelled and logged, and everyone sees that it failed.
@@ -84,9 +86,10 @@ All of these live in one `GameConfig` dataclass, loadable from TOML.
 | `allow_gifts` (one-way transfers, both directions with the active player, recipient must accept) | **on** | **Forbidden.** The rulebook says you cannot give away cards; the FAQ also rules out paying for services such as not being robbed. On because you asked for it |
 | `allow_unbacked_offers` (propose cards you don't hold) | **on** | Not covered, but the FAQ allows probing with offers and says players need not tell the truth about their cards. Accepting always requires holding the cards. Logged with `"unbacked": true`, which only the proposer and the log can see |
 | `private_messages` | off | Table talk is public |
+| `public_discards` | on | Not covered. Discards go back to face-up piles, so players can normally see them |
 | `combined_trade_build` | on | Rulebook recommends it for experienced players; strict phases are the basic rule |
-| `max_offers_per_turn` (active / each other player) | 3 / 1 | No limit; needed so games end |
-| `max_rounds_per_negotiation` | 3 | No limit |
+| `max_offers_active` / `max_offers_other` (per turn) | 3 / 1 | No limit; needed so games end |
+| `max_negotiation_rounds` | 3. Each new offer from the active player starts a round | No limit |
 | `max_messages_per_turn` (per player) | 3, up to 300 characters | No limit |
 | `max_turns` | 1000 | No limit; the game then ends with no winner |
 | `number_placement` | official spiral | Same |
@@ -132,12 +135,17 @@ MoveRobber(hex=7, victim="RED", reasoning="Red is leading, though I told them I 
 - **`self.delegate(bot="F")`** hands the current decision to a built-in bot. It needs no other arguments.
 - **`self.tools`**, **`self.llm`** and **`self.memory`** are as in the spec.
 - `on_other_turn` and `talk` return nothing in the template, so blank agents make no extra LLM calls.
+- Agents aren't asked when there is nothing to decide. For example, `choose_before_roll` is only called if they can play a development card.
 
 ### Delegating without leaking
 
 Catanatron's bots read the full game state. In a test, the F bot always picked the exact resource its opponents were secretly holding when it played Monopoly. A mentee could therefore get hidden information just by calling `self.delegate()`.
 
-So bots never receive the real game. They get a copy in which the opponents' cards and the dev deck are **redealt at random**, consistent with the hand sizes and card totals. This applies to bots sitting at the table too. `fair=False` restores the original behaviour for comparing with published Catanatron results.
+So bots never receive the real game. They get a copy in which the opponents' cards and the dev deck are **redealt at random**, consistent with the hand sizes and card totals.
+
+This hides *who holds what*, but not the total of each resource among the opponents. A player with perfect memory could know those totals, so bots effectively count cards. Delegating Monopoly to F therefore still names the resource with the most cards.
+
+This applies to bots sitting at the table too. `fair=False` restores the original behaviour for comparing with published Catanatron results.
 
 Catanatron's bots also cannot judge trades. The adapter adds a simple rule: accept if the bot's own value function improves and the other side isn't close to winning.
 
@@ -157,20 +165,20 @@ A frozen dataclass, with `to_dict()` for JSON and `to_text()` for prompts.
   "me": "RED", "turn": 23, "phase": "main", "active_player": "RED",
   "seats": ["BLUE", "RED", "WHITE", "ORANGE"],
   "hand": {"WOOD": 1, "BRICK": 0, "SHEEP": 3, "WHEAT": 1, "ORE": 0},
-  "dev_cards": {"playable": ["KNIGHT"], "bought_this_turn": [], "victory_point": 1},
-  "victory_points": {"total": 5, "visible": 4},
+  "dev_cards": {"KNIGHT": 1, "VICTORY_POINT": 1}, "playable_dev_cards": ["KNIGHT"],
+  "my_vp": 5,
   "players": {
     "BLUE": {"resource_cards": 6, "dev_cards": 2, "played": {"KNIGHT": 1},
              "visible_vp": 5, "settlements": [12, 31], "cities": [8], "roads": [[8, 9]],
              "road_length": 4, "longest_road": false, "largest_army": false, "ports": ["ORE"]}
   },
-  "board": {"hexes": [{"id": 7, "resource": "ORE", "number": 8, "robber": false, "nodes": [8, 9]}],
+  "board": {"hexes": [{"id": 7, "resource": "ORE", "number": 8, "nodes": [8, 9]}],
             "ports": [{"resource": "ORE", "ratio": 2, "nodes": [8, 27]}]},
-  "dev_cards_left": 14,
+  "robber": 3, "dev_cards_left": 14,
   "events": ["... public history, plus your own private events ..."],
   "messages": ["..."],
-  "negotiation": null,
-  "limits": {"offers_left": 2, "messages_left": 3}
+  "offers": [], "responses": [],
+  "limits": {"offers_left": 2, "messages_left": 3, "rounds_left": 0, "can_counter": false}
 }
 ```
 
@@ -181,7 +189,11 @@ A frozen dataclass, with `to_dict()` for JSON and `to_text()` for prompts.
 
 ## 6. Log
 
-One JSONL file per game. Every record has `seq` (a game-wide counter), `turn`, `phase` and `type`.
+One JSONL file per game. Every record has `seq` (its position in the log), `turn`, `phase` and `type`.
+
+Agents never see `seq`, because gaps in it would reveal hidden things, such as another player being asked whether to play a development card. Events and messages have a separate `time` that only counts public ones.
+
+Observations repeat the whole event history, so the log stores references to events instead of copies. Otherwise files grow with the square of the game length.
 
 | `type` | Contents |
 |---|---|

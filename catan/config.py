@@ -28,8 +28,9 @@ class GameConfig:
             official rules don't say.
         max_offers_active: trade proposals per turn for the player whose turn it is.
         max_offers_other: trade proposals per turn for each other player.
-        max_negotiation_rounds: how many offers one negotiation can contain,
-            counting the first offer.
+        max_negotiation_rounds: how many offers one negotiation can go through. Each
+            new offer from the active player starts a round; counter-offers to the
+            active player don't.
         max_messages_per_turn: messages each player can send per turn, including
             those attached to offers and answers.
         max_message_chars: longer messages are cut to this length.
