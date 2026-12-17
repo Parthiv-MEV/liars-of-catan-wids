@@ -161,6 +161,27 @@ class TestConfig:
         monkeypatch.setenv("LIARS_LLM_URL", "https://example.com")
         assert LLMConfig.load().url == "https://example.com"
 
+    def test_analysis_can_use_another_backend(self, tmp_path, monkeypatch):
+        for name in ("LIARS_LLM", "LIARS_LLM_URL", "LIARS_LLM_MODEL", "LIARS_LLM_ANALYSIS", "LIARS_LLM_ANALYSIS_URL", "LIARS_LLM_ANALYSIS_MODEL"):
+            monkeypatch.delenv(name, raising=False)
+        path = tmp_path / "llm.toml"
+        base = '[defaults]\ntemperature = 0.5\n[local]\nmodel = "small"\n[big]\nmodel = "large"\n[api]\napi = "openai"\nurl = "https://x/v1"\nmodel = "m"\n'
+        path.write_text(base)
+        assert LLMConfig.for_analysis(path).model == "small"  # nothing chosen: the agents' model
+        monkeypatch.setenv("LIARS_LLM_MODEL", "other")
+        assert LLMConfig.for_analysis(path).model == "other"  # ... with its overrides
+        path.write_text('analysis = "big"\n' + base)
+        config = LLMConfig.for_analysis(path)
+        assert (config.model, config.temperature) == ("large", 0.5)
+        assert LLMConfig.load(path).model == "other"  # playing is unchanged
+        monkeypatch.setenv("LIARS_LLM_ANALYSIS_MODEL", "huge")
+        assert LLMConfig.for_analysis(path).model == "huge"
+        monkeypatch.setenv("LIARS_LLM_ANALYSIS", "api")
+        assert LLMConfig.for_analysis(path).api == "openai"
+        monkeypatch.setenv("LIARS_LLM_ANALYSIS", "nope")
+        with pytest.raises(ValueError, match="no backend 'nope'"):
+            LLMConfig.for_analysis(path)
+
     def test_mistakes_are_explained(self, tmp_path):
         path = tmp_path / "llm.toml"
         path.write_text('[local]\nmodle = "x"\n')

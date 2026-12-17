@@ -141,7 +141,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("log", type=Path, help="a .jsonl or .jsonl.gz file")
     parser.add_argument("--out", type=Path, help="the page to write (default: next to the log)")
-    parser.add_argument("--llm", action="store_true", help="analyse the chat again, with the model in llm.toml")
+    parser.add_argument("--llm", action="store_true", help="analyse the chat again, with the analysis model in llm.toml")
     parser.add_argument("--open", action="store_true", help="open it in your browser")
     args = parser.parse_args(argv)
     log, saved = GameLog.load(args.log), analysis_path(args.log)
@@ -150,9 +150,9 @@ def main(argv=None):
     else:
         llm = None
         if args.llm:
-            from llm import LLM
+            from llm import LLM, LLMConfig
 
-            llm = LLM()
+            llm = LLM(LLMConfig.for_analysis())
         analysis = analyze(log, llm)
         save(analysis, args.log)
     out = args.out or saved.with_name(saved.name.replace(".analysis.json", ".html"))

@@ -4,6 +4,12 @@
 #     LIARS_LLM=colab python -m tools.play ...
 backend = "local"
 
+# Which backend finds claims and promises in the chat after a game (--llm-analysis, and
+# `python -m analysis --llm`). Leave it out to use the same model as the agents. It can be a
+# larger, slower model, or a paid API: it reads each message once, after the game.
+# For one run: LIARS_LLM_ANALYSIS=api python -m analysis --llm ...
+# analysis = "local_analysis"
+
 [defaults]
 temperature = 0.7
 max_tokens = 400      # longest reply
@@ -33,3 +39,10 @@ api = "openai"
 url = "https://api.example.com/v1"
 model = ""
 key_env = "LIARS_LLM_KEY"
+
+# A second Ollama model, for the analysis only. Choose it above with: analysis = "local_analysis"
+[local_analysis]
+api = "ollama"
+url = "http://localhost:11434"
+model = "qwen3.5:9b"
+timeout = 120

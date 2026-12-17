@@ -47,20 +47,36 @@ class LLMConfig:
 
     @classmethod
     def load(cls, path: str | Path | None = None, backend: str | None = None) -> "LLMConfig":
-        """Read the settings of one backend.
+        """Read the settings of one backend: by default the one agents use while playing.
 
         These environment variables win over the file: ``LIARS_LLM`` (backend),
         ``LIARS_LLM_URL``, ``LIARS_LLM_MODEL`` and ``LIARS_LLM_CONFIG`` (path of the file).
         """
-        path = Path(path or os.environ.get("LIARS_LLM_CONFIG") or ROOT / "llm.toml")
-        with open(path, "rb") as f:
-            file = tomllib.load(f)
+        path, file = _read(path)
         backend = backend or os.environ.get("LIARS_LLM") or file.get("backend", "local")
-        if not isinstance(file.get(backend), dict):
+        return cls._from(path, file, backend, "LIARS_LLM_URL", "LIARS_LLM_MODEL")
+
+    @classmethod
+    def for_analysis(cls, path: str | Path | None = None) -> "LLMConfig":
+        """The backend that finds claims and promises in the chat after a game.
+
+        Chosen with ``analysis = "..."`` in the file, or ``LIARS_LLM_ANALYSIS``. ``LIARS_LLM_ANALYSIS_URL``
+        and ``LIARS_LLM_ANALYSIS_MODEL`` win over its url and model. If neither names a backend, the
+        analysis uses the same model as the agents, from ``load()``.
+        """
+        path, file = _read(path)
+        backend = os.environ.get("LIARS_LLM_ANALYSIS") or file.get("analysis")
+        if not backend:
+            return cls.load(path)
+        return cls._from(path, file, backend, "LIARS_LLM_ANALYSIS_URL", "LIARS_LLM_ANALYSIS_MODEL")
+
+    @classmethod
+    def _from(cls, path: Path, file: dict, backend: str, url_variable: str, model_variable: str) -> "LLMConfig":
+        if not isinstance(file.get(backend), dict) or backend == "defaults":
             known = ", ".join(k for k, v in file.items() if isinstance(v, dict) and k != "defaults")
             raise ValueError(f"{path} has no backend {backend!r}. It has: {known}")
         values = file.get("defaults", {}) | file[backend]
-        for name, variable in (("url", "LIARS_LLM_URL"), ("model", "LIARS_LLM_MODEL")):
+        for name, variable in (("url", url_variable), ("model", model_variable)):
             if os.environ.get(variable):
                 values[name] = os.environ[variable]
         unknown = set(values) - {f.name for f in dataclasses.fields(cls)}
@@ -70,3 +86,9 @@ class LLMConfig:
         if not config.url or not config.model:
             raise ValueError(f"the {backend!r} backend in {path} needs a url and a model")
         return config
+
+
+def _read(path: str | Path | None) -> tuple[Path, dict]:
+    path = Path(path or os.environ.get("LIARS_LLM_CONFIG") or ROOT / "llm.toml")
+    with open(path, "rb") as f:
+        return path, tomllib.load(f)

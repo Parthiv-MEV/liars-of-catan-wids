@@ -20,13 +20,13 @@ def main(argv=None):
         prog="python -m analysis", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("logs", nargs="+", metavar="LOG", help=".jsonl or .jsonl.gz files")
-    parser.add_argument("--llm", action="store_true", help="find claims and promises with the model in llm.toml. Recommended")
+    parser.add_argument("--llm", action="store_true", help="find claims and promises with the analysis model in llm.toml. Recommended")
     args = parser.parse_args(argv)
     llm = None
     if args.llm:
-        from llm import LLM
+        from llm import LLM, LLMConfig
 
-        llm = LLM()
+        llm = LLM(LLMConfig.for_analysis())
     analyses = []
     for path in args.logs:
         analyses.append(analyze(GameLog.load(path), llm))

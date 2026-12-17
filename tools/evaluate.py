@@ -163,7 +163,7 @@ def main(argv=None):
     parser.add_argument("--skip-boards", type=int, default=0, metavar="N", help="start after the first N boards, to make training data")
     parser.add_argument("--jobs", type=int, help="games at the same time (default: one per CPU core, or 1 with an LLM)")
     parser.add_argument("--game-limit", type=float, help="stop a game after this many seconds (default: 600, or 7200 with an LLM)")
-    parser.add_argument("--llm-analysis", action="store_true", help="find claims and promises with the model in llm.toml")
+    parser.add_argument("--llm-analysis", action="store_true", help="find claims and promises with the analysis model in llm.toml")
     parser.add_argument("--log-level", choices=["full", "compact"], default="compact")
     parser.add_argument("--out", type=Path, help="folder for the results")
     add_game_options(parser)

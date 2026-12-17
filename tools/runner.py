@@ -70,9 +70,9 @@ def play_job(job: Job) -> dict:
     trades = None
     if job.analyze:
         from analysis.report import analyze, save
-        from llm import LLM
+        from llm import LLM, LLMConfig
 
-        analysis = analyze(log, LLM() if job.analyze_with_llm else None)
+        analysis = analyze(log, LLM(LLMConfig.for_analysis()) if job.analyze_with_llm else None)
         save(analysis, job.log)
         outcome["analysis"] = {"game": analysis["game"], "agents": analysis["agents"], "trades": analysis["trades"], "trust": analysis["trust"]}
         trades = analysis["trades"]

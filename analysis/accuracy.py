@@ -1,7 +1,8 @@
 """How well do we find claims and promises? Compares with hand-labelled messages.
 
     python -m analysis.accuracy          # the simple patterns
-    python -m analysis.accuracy --llm    # the model in llm.toml
+    python -m analysis.accuracy --llm    # the analysis model in llm.toml
+    python -m analysis.accuracy --llm --model qwen3:8b
 
 In every message RED speaks and "you" means BLUE. Results are in docs/METRICS.md.
 """
@@ -47,13 +48,18 @@ def score(split: str, llm=None) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--llm", action="store_true", help="use the model in llm.toml")
+    parser.add_argument("--llm", action="store_true", help="use the analysis model in llm.toml")
+    parser.add_argument("--model", help="another model on the same server (implies --llm)")
     parser.add_argument("--split", choices=["dev", "test", "fresh"], help="only one set")
     parser.add_argument("--mistakes", action="store_true", help="list what went wrong")
     args = parser.parse_args()
-    from llm import LLM
+    from llm import LLM, LLMConfig
 
-    llm = LLM() if args.llm else None
+    llm = None
+    if args.llm or args.model:
+        config = LLMConfig.for_analysis()
+        llm = LLM(config, model=args.model or config.model)
+        print(f"Model: {llm.config.model} ({llm.config.api} at {llm.config.url})")
     for split in [args.split] if args.split else ["dev", "test", "fresh"]:
         result = score(split, llm)
         print(
