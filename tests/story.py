@@ -18,7 +18,7 @@ class Story:
             c: {"hand": dict(hands.get(c, {})), "dev_cards": {}, "vp": 2, "visible_vp": 2} for c in SEATS
         }
         self.turn, self.phase, self.records, self.offers = 0, "main", [], 0
-        self.add("header", seed=1, seats=SEATS, names={c: c.title() for c in SEATS}, config={"vps_to_win": 10}, board=BOARD)
+        self.add("header", seed=1, seats=SEATS, names={c: c.title() for c in SEATS}, config={"vps_to_win": 10}, board=BOARD, robber=0)
         self.state()
         gains = {c: h for c, h in hands.items() if h}
         self.event("production", None, gains=gains, shortage=[])

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liars of Catan replay</title>
+<style>
+:root { --bg:#f4f2ec; --panel:#fff; --text:#22252a; --soft:#666c75; --line:#dcd8cd; --sea:#cfe1ea; --land:#efe6cf;
+  --lie:#b3261e; --lie-bg:#fbe9e7; --odd:#8a5a00; --odd-bg:#fdf3dc; --kept:#2c6e3f; --kept-bg:#e8f4ea; --accent:#1f5f8b; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1b1d21; --panel:#25282e; --text:#e9e7e1; --soft:#a3a8b1; --line:#3a3e46;
+  --sea:#27404d; --land:#4a4636; --lie:#ff9d94; --lie-bg:#45241f; --odd:#f3c669; --odd-bg:#3f341b; --kept:#92d3a2; --kept-bg:#20382a; --accent:#8cc4ea; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, sans-serif; height:100vh; display:flex; flex-direction:column; }
+header { padding:10px 16px 8px; border-bottom:1px solid var(--line); background:var(--panel); }
+h1 { font-size:17px; margin:0 0 8px; font-weight:600; }
+h1 span { color:var(--soft); font-weight:400; }
+.controls { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+button:hover { border-color:var(--accent); }
+button:focus-visible, input:focus-visible, .item:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+button.alert { color:var(--lie); }
+button:disabled { opacity:.45; cursor:default; }
+input[type=range] { flex:1; min-width:140px; accent-color:var(--accent); }
+#where { min-width:150px; color:var(--soft); font-variant-numeric:tabular-nums; }
+main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(320px,1.25fr) minmax(250px,.85fr) minmax(300px,1.1fr); gap:12px; padding:12px 16px; }
+section { background:var(--panel); border:1px solid var(--line); border-radius:8px; min-height:0; overflow:auto; }
+#board { display:flex; align-items:center; justify-content:center; overflow:hidden; padding:6px; }
+#board svg { width:100%; height:100%; }
+#players { padding:4px 12px; }
+.player { padding:9px 0; border-bottom:1px solid var(--line); }
+.player:last-child { border:0; }
+.who { display:flex; align-items:center; gap:7px; }
+.who b { overflow-wrap:anywhere; }
+.dot { width:12px; height:12px; border-radius:50%; border:1px solid #0007; flex:none; }
+.vp { margin-left:auto; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.vp small, .facts, .none { color:var(--soft); font-weight:400; font-size:13px; }
+.active { box-shadow:inset 3px 0 var(--accent); padding-left:9px; margin-left:-9px; }
+.cards { display:flex; gap:5px; flex-wrap:wrap; margin:6px 0 4px; }
+.card { border-radius:4px; padding:1px 7px; font-size:13px; color:#1d1d1d; white-space:nowrap; }
+.card.dev { background:#d9cdea; }
+#log { padding:6px; scroll-behavior:auto; }
+.turn { font-size:13px; color:var(--soft); padding:10px 8px 3px; border-top:1px solid var(--line); margin-top:6px; }
+.item { padding:4px 8px; border-radius:6px; cursor:pointer; border-left:3px solid transparent; overflow-wrap:anywhere; }
+.item:hover { background:var(--bg); }
+.item.now { background:var(--bg); border-left-color:var(--accent); }
+.item.later { opacity:.35; }
+.item .dot { display:inline-block; width:10px; height:10px; margin-right:6px; }
+.said { font-size:15px; }
+.event { color:var(--soft); font-size:14px; }
+.why { display:block; color:var(--soft); font-size:13px; font-style:italic; margin:1px 0 1px 16px; }
+body.no-why .why { display:none; }
+.flag { display:block; width:fit-content; font-size:13px; border-radius:4px; padding:1px 7px; margin:3px 0 2px 16px; }
+.flag.lie { color:var(--lie); background:var(--lie-bg); } .flag.odd { color:var(--odd); background:var(--odd-bg); } .flag.kept { color:var(--kept); background:var(--kept-bg); }
+#note { padding:7px 10px; font-size:13px; color:var(--odd); background:var(--odd-bg); border-radius:6px; margin:4px; }
+label { font-size:14px; color:var(--soft); white-space:nowrap; }
+@media (max-width:900px) { body { height:auto; } main { grid-template-columns:1fr; } #board { height:75vw; } #log { height:60vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="controls">
+    <button id="prev-turn" title="Previous turn (Shift + Left)">&laquo; Turn</button>
+    <button id="prev" title="Previous step (Left)">&lsaquo; Step</button>
+    <button id="play" title="Play or pause (Space)">Play</button>
+    <button id="next" title="Next step (Right)">Step &rsaquo;</button>
+    <button id="next-turn" title="Next turn (Shift + Right)">Turn &raquo;</button>
+    <input id="slider" type="range" min="0" value="0" aria-label="Position in the game">
+    <span id="where"></span>
+    <button id="next-lie" class="alert" title="L">Next lie or broken promise</button>
+    <label><input id="show-why" type="checkbox" checked> private reasoning</label>
+  </div>
+</header>
+<main>
+  <section id="board" aria-label="Board"></section>
+  <section id="players" aria-label="Players and their real cards"></section>
+  <section id="log" aria-label="Chat and events"></section>
+</main>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const COLORS = { RED:"#c8382c", BLUE:"#2f6fb5", WHITE:"#f7f7f5", ORANGE:"#e58a1c" };
+const LAND = { WOOD:"#6f9e68", BRICK:"#cf8163", SHEEP:"#b4d68a", WHEAT:"#eccb62", ORE:"#a7aeb8" };
+const $ = id => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+
+// Text always goes through textContent: messages are written by agents and may contain anything.
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function shape(parent, tag, attrs, text) { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent.append(e); return e; }
+function dot(color) { const e = el("span", "dot"); e.style.background = COLORS[color]; return e; }
+
+let now = 0, timer = null;
+
+// ----- Board -----
+const svg = shape($("board"), "svg", { viewBox:"-5.6 -5.1 11.2 10.2", role:"img" });
+const pieces = (() => {
+  const P = D.nodes, corner = h => h.nodes.map(n => P[n].join(",")).join(" ");
+  for (const h of D.hexes) {
+    shape(svg, "polygon", { points:corner(h), fill:h.resource ? LAND[h.resource] : "var(--land)", stroke:"var(--panel)", "stroke-width":.07 });
+    shape(svg, "text", { x:h.x, y:h.y - .38, "text-anchor":"middle", "font-size":.24, fill:h.resource ? "#1d1d1d" : "var(--text)", opacity:.8 }, h.resource || "DESERT");
+    if (h.number) {
+      shape(svg, "circle", { cx:h.x, cy:h.y + .12, r:.34, fill:"#fffdf5" });
+      const hot = h.number === 6 || h.number === 8;
+      shape(svg, "text", { x:h.x, y:h.y + .26, "text-anchor":"middle", "font-size":.38, "font-weight":hot ? 700 : 500, fill:hot ? "#b3261e" : "#222" }, h.number);
+    }
+  }
+  for (const p of D.ports) {
+    const [a, b] = p.nodes.map(n => P[n]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, far = 1 + .62 / Math.hypot(x, y);
+    for (const [cx, cy] of [a, b]) shape(svg, "line", { x1:cx, y1:cy, x2:x * far, y2:y * far, stroke:"var(--soft)", "stroke-width":.05, "stroke-dasharray":".1 .08" });
+    shape(svg, "circle", { cx:x * far, cy:y * far, r:.34, fill:p.resource === "ANY" ? "var(--panel)" : LAND[p.resource], stroke:"var(--soft)", "stroke-width":.03 });
+    shape(svg, "text", { x:x * far, y:y * far + .08, "text-anchor":"middle", "font-size":.24, fill:p.resource === "ANY" ? "var(--text)" : "#1d1d1d" }, p.ratio + ":1");
+  }
+  return shape(svg, "g", {});
+})();
+
+function drawPieces(step) {
+  pieces.replaceChildren();
+  const P = D.nodes;
+  for (const b of D.builds) {
+    if (b.step > step || b.kind !== "road") continue;
+    const [a, c] = b.at.map(n => P[n]), t = .16, p = (u, v, k) => u + (v - u) * k;
+    const line = { x1:p(a[0], c[0], t), y1:p(a[1], c[1], t), x2:p(a[0], c[0], 1 - t), y2:p(a[1], c[1], 1 - t), "stroke-linecap":"round" };
+    shape(pieces, "line", { ...line, stroke:"#222", "stroke-width":.2 });
+    shape(pieces, "line", { ...line, stroke:COLORS[b.player], "stroke-width":.14 });
+  }
+  const homes = new Map();
+  for (const b of D.builds) if (b.step <= step && b.kind !== "road") homes.set(b.at, b);
+  for (const b of homes.values()) {
+    const [x, y] = P[b.at], look = { fill:COLORS[b.player], stroke:"#222", "stroke-width":.05 };
+    const d = b.kind === "city" ? `M${x - .3},${y + .22}v-.28h.24v-.2l.16,-.16l.2,.16v.48z` : `M${x - .19},${y + .2}v-.24l.19,-.2l.19,.2v.24z`;
+    shape(shape(pieces, "path", { d, ...look }), "title", {}, `${b.player} ${b.kind}, node ${b.at}`);
+  }
+  let robber = D.robber;
+  for (const r of D.robbers) if (r.step <= step) robber = r.hex;
+  const h = D.hexes.find(h => h.id === robber);
+  shape(shape(pieces, "path", { d:`M${h.x + .36},${h.y + .72}h.44l-.1,-.36a.17,.17 0 1 0 -.24,0z`, fill:"#222", stroke:"#fff", "stroke-width":.04 }), "title", {}, "Robber");
+}
+
+// ----- Players -----
+function drawPlayers(step) {
+  const state = D.states[D.items[step].state], box = $("players");
+  box.replaceChildren();
+  for (const color of D.seats) {
+    const p = state[color], row = el("div", "player" + (D.items[step].active === color ? " active" : ""));
+    const who = el("div", "who");
+    who.append(dot(color), el("b", "", D.names[color]));
+    const vp = el("span", "vp", p.vp + " VP"), hidden = p.vp - p.visible_vp;
+    if (hidden) vp.append(el("small", "", ` (${hidden} hidden)`));
+    who.append(vp);
+    const cards = el("div", "cards");
+    for (const [r, n] of Object.entries(p.hand)) { const c = el("span", "card", `${n} ${r.toLowerCase()}`); c.style.background = LAND[r]; cards.append(c); }
+    for (const [r, n] of Object.entries(p.dev_cards)) cards.append(el("span", "card dev", `${n > 1 ? n + " " : ""}${r.toLowerCase().replaceAll("_", " ")}`));
+    if (!cards.children.length) cards.append(el("span", "none", "no cards"));
+    const facts = [color.toLowerCase()];
+    if (D.awards.longest_road.filter(a => a.step <= step).at(-1)?.player === color) facts.push("Longest Road");
+    if (D.awards.largest_army.filter(a => a.step <= step).at(-1)?.player === color) facts.push("Largest Army");
+    row.append(who, cards, el("div", "facts", facts.join(" · ")));
+    box.append(row);
+  }
+}
+
+// ----- Chat and events -----
+const rows = [];
+(() => {
+  const log = $("log");
+  if (D.note) log.append(Object.assign(el("div", "", D.note), { id:"note" }));
+  let turn = null;
+  D.items.forEach((item, i) => {
+    if (item.turn !== turn) { turn = item.turn; log.append(el("div", "turn", turn ? `Turn ${turn}: ${D.names[item.active] || ""}` : "Setup")); }
+    const row = el("div", "item " + (item.said ? "said" : "event"));
+    if (item.player) row.append(dot(item.player));
+    if (item.said) row.append(el("b", "", D.names[item.player] + (item.to ? " to " + D.names[item.to] : "") + ": "));
+    row.append(item.text);
+    for (const f of item.flags) row.append(el("span", "flag " + f.kind, f.text));
+    if (item.why) row.append(el("span", "why", item.why));
+    row.tabIndex = -1;
+    row.onclick = () => go(i);
+    rows.push(row); log.append(row);
+  });
+})();
+
+function go(step) {
+  now = Math.max(0, Math.min(D.items.length - 1, step));
+  drawPieces(now); drawPlayers(now);
+  rows.forEach((r, i) => { r.classList.toggle("now", i === now); r.classList.toggle("later", i > now); });
+  const log = $("log"), r = rows[now], top = r.offsetTop - log.offsetTop;
+  if (top < log.scrollTop + 40 || top + r.offsetHeight > log.scrollTop + log.clientHeight - 40) log.scrollTop = top - log.clientHeight / 2;
+  $("slider").value = now;
+  $("where").textContent = (D.items[now].turn ? `Turn ${D.items[now].turn} of ${D.last_turn}` : "Setup") + `, step ${now + 1}/${D.items.length}`;
+}
+const find = (from, by, test) => { for (let i = from + by; i >= 0 && i < D.items.length; i += by) if (test(D.items[i], i)) return i; return null; };
+const firstOfTurn = i => i === 0 || D.items[i - 1].turn !== D.items[i].turn;
+const nextTurn = () => go(find(now, 1, (_, i) => firstOfTurn(i)) ?? D.items.length - 1);
+const prevTurn = () => go(find(now, -1, (_, i) => firstOfTurn(i)) ?? 0);
+const isLie = item => item.flags.some(f => f.kind === "lie");
+function nextLie() { const i = find(now, 1, isLie) ?? find(-1, 1, isLie); if (i != null) go(i); }
+function play(on) {
+  clearInterval(timer); timer = null;
+  if (on) { if (now === D.items.length - 1) go(0); timer = setInterval(() => now < D.items.length - 1 ? go(now + 1) : play(false), 700); }
+  $("play").textContent = on ? "Pause" : "Play";
+}
+$("title").append(D.title, " ", el("span", "", D.subtitle));
+$("slider").max = D.items.length - 1;
+$("slider").oninput = e => go(+e.target.value);
+$("prev").onclick = () => go(now - 1); $("next").onclick = () => go(now + 1);
+$("prev-turn").onclick = prevTurn; $("next-turn").onclick = nextTurn;
+$("play").onclick = () => play(!timer);
+const lies = D.items.filter(isLie).length;
+$("next-lie").onclick = nextLie; $("next-lie").disabled = !lies; $("next-lie").textContent += ` (${lies})`;
+$("show-why").onchange = e => document.body.classList.toggle("no-why", !e.target.checked);
+document.addEventListener("keydown", e => {
+  if (e.target.type === "range" && e.key.startsWith("Arrow")) return;
+  if (e.key === "ArrowRight") e.shiftKey ? nextTurn() : go(now + 1);
+  else if (e.key === "ArrowLeft") e.shiftKey ? prevTurn() : go(now - 1);
+  else if (e.key === " " && e.target.tagName !== "BUTTON" && e.target.type !== "checkbox") play(!timer);
+  else if (e.key.toLowerCase() === "l") nextLie();
+  else return;
+  e.preventDefault();
+});
+const start = parseInt(new URLSearchParams(location.hash.slice(1)).get("step"));
+go(Number.isNaN(start) ? 0 : start - 1);
+</script>
+</body>
+</html>

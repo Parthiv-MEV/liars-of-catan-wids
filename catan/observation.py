@@ -212,6 +212,40 @@ def describe_event(event: Event) -> str:
             return f"{who} offered {show_cards(d['give'])} for {show_cards(d['want'])} to {', '.join(d['to'])}."
         case "bank_trade":
             return f"{who} gave the bank {d['rate']} {d['give']} for 1 {d['want']}."
+        case "response":
+            return f"{who} {({'accept': 'accepted', 'reject': 'rejected', 'counter': 'made a counter-offer to'})[d['answer']]} the offer."
+        case "offer_closed":
+            return f"{who}'s offer was {d['outcome']}."
+        case "build_road":
+            return f"{who} built a road from node {d['edge'][0]} to {d['edge'][1]}."
+        case "build_settlement":
+            return f"{who} built a settlement on node {d['node']}."
+        case "build_city":
+            return f"{who} built a city on node {d['node']}."
+        case "buy_dev_card":
+            return f"{who} bought a development card."
+        case "dev_card_drawn":
+            return f"{who} drew {d['card']}."
+        case "play_dev_card":
+            text = f"{who} played {d['card']}"
+            if d["card"] == "YEAR_OF_PLENTY":
+                return f"{text} and took {' and '.join(d['resources'])}."
+            if d["card"] == "MONOPOLY":
+                taken = ", ".join(f"{n} from {c}" for c, n in d["taken"].items() if n) or "nothing"
+                return f"{text} and took all {d['resource']}: {taken}."
+            return f"{text}."
+        case "discard":
+            return f"{who} discarded {show_cards(d['cards']) if 'cards' in d else str(d['count']) + ' cards'}."
+        case "robber":
+            return f"{who} moved the robber to hex {d['hex']}."
+        case "longest_road" | "largest_army":
+            award = "Longest Road" if event.type == "longest_road" else "Largest Army"
+            if not who:
+                return f"Nobody has {award} any more."
+            return f"{who} took {award}{' from ' + d['previous'] if d['previous'] else ''}."
+        case "game_end":
+            points = ", ".join(f"{c} {n}" for c, n in d["victory_points"].items())
+            return f"{who or 'Nobody'} won. Points: {points}."
     details = ", ".join(f"{k} {show_cards(v) if isinstance(v, dict) else v}" for k, v in d.items())
     return f"{who or 'Game'}: {event.type.replace('_', ' ')}{' (' + details + ')' if details else ''}."
 
