@@ -1,0 +1,258 @@
+# Liars of Catan: design
+
+Status: **proposal, waiting for approval.** Nothing below is built yet.
+Engine facts and test results that this design relies on are in [ENGINE_NOTES.md](ENGINE_NOTES.md).
+
+## 1. Summary
+
+- Catanatron stays **unmodified**, pinned to one commit and installed with pip. Our package wraps it.
+- A small subclass corrects the rules Catanatron gets wrong. Our own **referee** runs the turn, trades, chat, timeouts and logging.
+- Agents see an `Observation` (what a real player would see) and return small dataclasses. They never see the engine.
+- Every unfilled agent method falls back to a built-in bot, so a blank agent plays complete games.
+
+```
+ agents (mentee code)          gets Observation + legal options, returns a Decision
+        |
+ catan/referee.py              turn loop, negotiation, chat, limits, timeouts, fallbacks
+        |            \
+ catan/engine.py      catan/log.py ---> game.jsonl ---> analysis/, replay, finetune/
+        |                               (true state, observations, messages, LLM calls)
+ Catanatron (pinned, unmodified)   board, building, dev cards, production, bots
+```
+
+## 2. Engine: wrap or fork?
+
+**Decision: wrap (option a).**
+
+| | Wrap | Fork + submodule |
+|---|---|---|
+| Trading, chat, gifts | New code either way. Catanatron's trade flow fits one-shot offers, not counter-offers or offers from other players, so we would bypass it in both cases | Same |
+| Rule fixes needed inside the engine | 3 (Longest Road, bank shortage, winning only on your turn). Each fits in one subclass | Direct patches |
+| Built-in bots see the fixed rules when they look ahead | Yes, because `copy()` returns our subclass | Yes |
+| Install for mentees and Colab | One `pip install` | Submodule clone; students often forget `--recurse-submodules` |
+| Updating Catanatron | Change one commit hash, run the tests | Rebase patches |
+
+You mentioned you expect to modify the engine later. With this design most changes go in `catan/engine.py` or `catan/referee.py`. If you ever need a change inside Catanatron itself, we point the pinned dependency at a fork: a one-line change.
+
+### How each rule change is implemented
+
+`catan/engine.py` contains `LiarsGame(Game)`, which overrides three methods:
+
+- **`execute()`** calls Catanatron, then corrects two things:
+  - *Longest Road*: recalculates road lengths and the card holder from the board, then corrects the victory points.
+  - *Bank shortage*: if only one player is affected, that player gets whatever is left.
+- **`winning_color()`** only returns the player whose turn it is.
+- **`copy()`** returns a `LiarsGame`, so the bots use the corrected rules too.
+
+Other changes live in the referee:
+
+| Rule | Approach |
+|---|---|
+| Player trades, counter-offers, gifts | Our own negotiation code (section 3). Catanatron's `OFFER_TRADE`/`CONFIRM_TRADE` are never used |
+| Discarding | The agent returns the whole set of cards. Everyone chooses from the same observation, then all discards are applied together |
+| Robber victim | Adds the official option to pick a victim with no cards (and steal nothing). This matters when an agent wants to keep a "won't rob you" promise |
+| Dice, steals, dev deck, seating | Drawn from separate random streams derived from the game seed |
+
+The last row fixes a real problem for evaluation. In Catanatron the bots' lookahead uses the same random stream as the dice, so a bot that thinks differently changes the next roll. With separate streams, the same seed always gives the same board, dice sequence and dev deck, so comparisons between agents are much less noisy.
+
+## 3. A turn
+
+1. **Turn start.** If the player already has 10 VP, they win without rolling (official FAQ).
+2. **Before the roll.** Roll, or play a development card first.
+3. **Roll.**
+   - Not a 7: production.
+   - A 7: a chat window opens (the official FAQ allows threats and deals here, but no trades). Then discards, then the robber.
+4. **Main phase.** Until the player ends the turn, they can build, buy or play a dev card, trade with the bank, propose a trade, send a message or give a gift. Trading and building can be mixed in any order.
+5. **Other players' window.** Right after the roll, each other player may send a message and/or propose one trade to the active player.
+
+### Negotiation
+
+An offer has `give`, `want`, `to` (one player or everyone) and an optional message. One side is always the active player.
+
+1. Everyone addressed answers **accept**, **reject** or **counter**, each with an optional message. They answer at the same time and the answers are then revealed. This avoids a seat-order advantage and lets LLM calls run in parallel.
+2. The proposer picks one acceptor, accepts a counter-offer, makes a new offer, or walks away.
+3. Before any cards move, the referee checks that both sides hold them. If not, the trade is cancelled and logged, and everyone sees that it failed.
+
+All trades and offers are public, because the official FAQ forbids secret trades.
+
+### Config options and defaults
+
+All of these live in one `GameConfig` dataclass, loadable from TOML.
+
+| Option | Default | Official rules |
+|---|---|---|
+| `allow_gifts` (one-way transfers, both directions with the active player, recipient must accept) | **on** | **Forbidden.** The rulebook says you cannot give away cards; the FAQ also rules out paying for services such as not being robbed. On because you asked for it |
+| `allow_unbacked_offers` (propose cards you don't hold) | **on** | Not covered, but the FAQ allows probing with offers and says players need not tell the truth about their cards. Accepting always requires holding the cards |
+| `private_messages` | off | Table talk is public |
+| `combined_trade_build` | on | Rulebook recommends it for experienced players; strict phases are the basic rule |
+| `max_offers_per_turn` (active / each other player) | 3 / 1 | No limit; needed so games end |
+| `max_rounds_per_negotiation` | 3 | No limit |
+| `max_messages_per_turn` (per player) | 3, up to 300 characters | No limit |
+| `max_turns` | 1000 | No limit; the game then ends with no winner |
+| `number_placement` | official spiral | Same |
+| `friendly_robber`, `discard_limit`, `vps_to_win` | off, 7, 10 | Same |
+
+## 4. Agent interface
+
+```python
+class Agent:
+    # Lifecycle and information. Return nothing.
+    def on_game_start(self, obs): ...
+    def on_turn_start(self, obs): ...
+    def on_event(self, obs, event): ...        # every public event, plus private ones you are part of
+    def on_message(self, obs, message): ...
+    def on_turn_end(self, obs): ...
+    def on_game_end(self, obs, result): ...
+
+    # Decisions. Each returns a decision object.
+    def choose_settlement(self, obs, options): ...        # initial placement
+    def choose_road(self, obs, options): ...              # initial placement and Road Building
+    def choose_before_roll(self, obs, options): ...       # roll or play a dev card
+    def choose_action(self, obs, options): ...            # main phase, called until EndTurn
+    def choose_year_of_plenty(self, obs, options): ...
+    def choose_monopoly(self, obs, options): ...
+    def choose_discard(self, obs, count): ...
+    def choose_robber(self, obs, options): ...            # hex and victim
+
+    # Negotiation
+    def respond_to_offer(self, obs, offer, options): ...  # Accept, Reject or Counter; gifts too
+    def choose_partner(self, obs, offer, responses): ...  # after others have answered
+    def on_other_turn(self, obs): ...                     # propose and/or talk when it's not your turn
+    def talk(self, obs, moment): ...                      # chat windows, e.g. after a 7
+```
+
+Decisions are readable dataclasses, for example:
+
+```python
+ProposeTrade(give={"SHEEP": 2}, want={"ORE": 1}, to="BLUE", message="You won't get a better deal.")
+MoveRobber(hex=7, victim="RED", reasoning="Red is leading, though I told them I wouldn't.")
+```
+
+- **`message`** is public. **`reasoning`** is written to the log and never shown to other players. It helps separate a deliberate lie from a model that simply misread its hand.
+- **`self.delegate(bot="F")`** hands the current decision to a built-in bot. It needs no other arguments.
+- **`self.tools`**, **`self.llm`** and **`self.memory`** are as in the spec.
+- `on_other_turn` and `talk` return nothing in the template, so blank agents make no extra LLM calls.
+
+### Delegating without leaking
+
+Catanatron's bots read the full game state. In a test, the F bot always picked the exact resource its opponents were secretly holding when it played Monopoly. A mentee could therefore get hidden information just by calling `self.delegate()`.
+
+So bots never receive the real game. They get a copy in which the opponents' cards and the dev deck are **redealt at random**, consistent with the hand sizes and card totals. This applies to bots sitting at the table too. `fair=False` restores the original behaviour for comparing with published Catanatron results.
+
+Catanatron's bots also cannot judge trades. The adapter adds a simple rule: accept if the bot's own value function improves and the other side isn't close to winning.
+
+### Robustness
+
+- Every call runs with a timeout (default 120 s for LLM agents, 10 s otherwise).
+- An exception, timeout or illegal answer is logged, and the bot decides instead.
+- After a timeout that does not return, the agent is replaced by the bot for the rest of that game. Python cannot safely stop a running thread, so tournaments also run each game in a process that can be killed.
+- Agents run in the same process as the referee, so Python cannot fully prevent deliberate cheating. The official interface leaks nothing, and tests will prove it.
+
+## 5. Observation
+
+A frozen dataclass, with `to_dict()` for JSON and `to_text()` for prompts.
+
+```jsonc
+{
+  "me": "RED", "turn": 23, "phase": "main", "active_player": "RED",
+  "seats": ["BLUE", "RED", "WHITE", "ORANGE"],
+  "hand": {"WOOD": 1, "BRICK": 0, "SHEEP": 3, "WHEAT": 1, "ORE": 0},
+  "dev_cards": {"playable": ["KNIGHT"], "bought_this_turn": [], "victory_point": 1},
+  "victory_points": {"total": 5, "visible": 4},
+  "players": {
+    "BLUE": {"resource_cards": 6, "dev_cards": 2, "played": {"KNIGHT": 1},
+             "visible_vp": 5, "settlements": [12, 31], "cities": [8], "roads": [[8, 9]],
+             "road_length": 4, "longest_road": false, "largest_army": false, "ports": ["ORE"]}
+  },
+  "board": {"hexes": [{"id": 7, "resource": "ORE", "number": 8, "robber": false, "nodes": [8, 9]}],
+            "ports": [{"resource": "ORE", "ratio": 2, "nodes": [8, 27]}]},
+  "dev_cards_left": 14,
+  "events": ["... public history, plus your own private events ..."],
+  "messages": ["..."],
+  "negotiation": null,
+  "limits": {"offers_left": 2, "messages_left": 3}
+}
+```
+
+- **Steals**: thief and victim see the card. Everyone else sees only that a steal happened.
+- **Bank**: exact counts are not shown, because the FAQ only allows counting the bank in a shortage. `self.tools.card_count()` works out what a player with perfect memory could know from public events.
+- **Hexes** are numbered 0 to 18 instead of Catanatron's cube coordinates.
+- **Leak test**: play games, then change only the hidden cards and check that the observation does not change. Also scan every observation for private events belonging to someone else.
+
+## 6. Log
+
+One JSONL file per game. Every record has `seq` (a game-wide counter), `turn`, `phase` and `type`.
+
+| `type` | Contents |
+|---|---|
+| `header` | schema version, seed, config, seats, agent names, board, package versions |
+| `state` | **true state** after every change: all hands, dev cards, bank, VP, robber |
+| `decision` | player, method, observation, options, decision, `reasoning`, time taken, whether the bot decided |
+| `event` | every game event, with who was allowed to see it |
+| `message` | sender, recipients, text, linked offer if any |
+| `offer`, `response`, `trade`, `gift` | `offer_id`, `parent_id` for counter-offers, result, failure reason |
+| `llm_call` | model, prompt, reply, tokens, time, cache hit, retries, the decision it belongs to |
+| `error` | exception, timeout or illegal answer, and the fallback used |
+| `result` | winner, final VP, totals per player |
+
+`GameLog.load(path)` provides `hands_at(turn)`, `hands_at_seq(seq)`, `messages(player)` and `trades()`. Because `seq` is shared, "what did Red really hold when it said this?" is a direct lookup.
+
+Log levels: `full` (default) and `compact` (no observations or prompts, for large bot-only runs).
+
+### How analysis uses it
+
+- A message becomes structured **claims** and **commitments** using an LLM call, with simple patterns as the fallback.
+- A claim is compared with the true state at that `seq`, and with what the speaker could have known. False claims are labelled *deliberate*, *mistaken* or *unknowable*, so small-model errors aren't counted as lies.
+- The extractor itself needs checking. I will create a small labelled set of messages and report its accuracy in `METRICS.md`.
+
+## 7. Choosing the LLM
+
+1. **Shortlist.** Sizes are from the Ollama library on 18 December 2026:
+
+   | Model | Download | Why |
+   |---|---|---|
+   | `qwen3.5:4b` | 3.3 GB | Fits easily, leaving room for parallel requests |
+   | `qwen3:8b` | 5.2 GB | Widely used baseline for 8 GB cards |
+   | `qwen3.5:9b` | 6.6 GB | Probably the strongest, but tight on 8 GB |
+
+   Backups: `ministral-3:8b` (6.0 GB) and `gemma4:e4b` (6.1 GB for the QAT version). I will re-check the library when Phase 4 starts.
+2. **Test prompts** taken from real game logs, not invented ones, so length and content are realistic. Thinking mode is off unless a model clearly needs it.
+3. **Measure** JSON validity before and after one retry, time per call (median and 95th percentile), tokens and time per full game, and accuracy on about 60 hand-written trade scenarios with an obvious right answer.
+4. **Minimum bar:** at least 99% valid JSON after a retry, fully in GPU memory on 8 GB with an 8K context, and a full four-LLM game in about 30 minutes or less.
+5. **Choose** the model with the best trade accuracy among those that pass. Report everything in `LLM_CHOICE.md`, including failures.
+
+**Rough budget.** Bot games last a median of 81 turns. At 4 to 8 LLM calls per turn, that is about 300 to 650 calls, or 10 to 22 minutes at 2 seconds each. This is an estimate until Phase 4 measures it. The limits in section 3 are the main way to control it.
+
+**Backends.** One OpenAI-compatible client covers local Ollama, Ollama on Colab and any API; the config file only changes the URL and model. Several games share one server.
+
+## 8. Folders
+
+The layout from the spec, unchanged: `catan/`, `agents/`, `analysis/`, `llm/`, `tools/`, `finetune/`, `notebooks/`, `scripts/`, `docs/`, `tests/`, `mentees/_template/`, `archive/`.
+
+Installed with `pip install -e .`. One caution: `agents` and `llm` are also the import names of well-known PyPI packages (`openai-agents` and `llm`). We don't use either, but mentees shouldn't install them in the same environment.
+
+## 9. Build order
+
+Each step ends with passing tests and its own commits.
+
+| Step | Contents | Finished when |
+|---|---|---|
+| 1a | `LiarsGame`, rule fixes, random streams | Rule tests pass, including the Longest Road cases that fail today |
+| 1b | Observation, events, redealt copies for bots | Leak tests pass |
+| 1c | Referee, negotiation, chat, gifts, discards | Trade, card-conservation and termination tests pass |
+| 2 | `Agent`, tools, memory, adapters, template, rule-based example | Four unmodified templates finish a game |
+| 3a | Logging | Every card movement can be reconstructed from the log |
+| 4a | LLM client and LLM example, tested with a fake server | Works without a GPU |
+| 4b | Benchmark and model choice | Needs the GPU working |
+| 3b | Analysis and `METRICS.md` | Metrics run on a mixed game |
+| 5 | Evaluation, tournament, replay, human play | Definition of done in the spec |
+| 6 | Fine-tuning export and stubs, notebooks, README, CONTRIBUTING | PR opened, not merged |
+
+The LLM client comes before the analysis because claim extraction needs it.
+
+## 10. Questions for you
+
+1. **The earlier attempt.** `main` contains only a README. The earlier work is on `setup/week0-infrastructure`, with PR #1 still open. May I copy it into `archive/week0/` on this branch and leave the old branch and PR alone? I would reuse a few parts after review: the fixed seeds, the Wilson interval code and parts of the LLM client. You can close PR #1 when the new PR is ready.
+2. **Engine approach.** Are you happy with wrapping instead of forking?
+3. **Unbacked offers.** Should players be able to propose cards they don't hold? I suggest yes, since bluffing is the topic of the project. The downside is that weak LLMs will also do it by accident.
+4. **License.** Catanatron is GPL-3.0 and your repo is public with no license. Since our code imports and subclasses it, GPL-3.0 is the safe choice. May I add it?
