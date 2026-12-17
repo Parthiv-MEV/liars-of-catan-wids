@@ -1,0 +1,13 @@
+# Settings for liars/llm.py. Change the model here (or call liars.llm.set_config(model=...)).
+[llm]
+# Any chat model available in Ollama (https://ollama.com/library). 7-8B instruct models
+# fit a free Colab T4. Alternatives: "llama3.1:8b", "qwen3:8b".
+model = "qwen2.5:7b-instruct"
+# Ollama's OpenAI-compatible endpoint. Any OpenAI-compatible server works.
+base_url = "http://localhost:11434/v1"
+api_key = "ollama"          # Ollama ignores it, but the client needs a value
+temperature = 0.0           # 0 = (mostly) deterministic, and makes the cache useful
+max_tokens = 400            # max length of one reply
+timeout_seconds = 120       # per request
+use_cache = true            # reuse answers to identical prompts
+cache_dir = ".llm_cache"    # relative to the repo root

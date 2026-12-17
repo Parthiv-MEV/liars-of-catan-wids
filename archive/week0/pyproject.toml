@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "liars-of-catan"
+version = "0.1.0"
+description = "Deception & negotiation between LLM agents in Settlers of Catan (WiDS 6.0, IIT Bombay)"
+requires-python = ">=3.11"  # Catanatron needs 3.11+
+# Catanatron itself is installed from the pinned submodule (see README):
+#   pip install -e engine/catanatron -e ".[dev]"
+dependencies = ["openai>=1.30"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["liars"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

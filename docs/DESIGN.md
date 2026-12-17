@@ -1,6 +1,6 @@
 # Liars of Catan: design
 
-Status: **proposal, waiting for approval.** Nothing below is built yet.
+Status: **approved on 18 December 2026**, with the changes listed in section 10.
 Engine facts and test results that this design relies on are in [ENGINE_NOTES.md](ENGINE_NOTES.md).
 
 ## 1. Summary
@@ -82,7 +82,7 @@ All of these live in one `GameConfig` dataclass, loadable from TOML.
 | Option | Default | Official rules |
 |---|---|---|
 | `allow_gifts` (one-way transfers, both directions with the active player, recipient must accept) | **on** | **Forbidden.** The rulebook says you cannot give away cards; the FAQ also rules out paying for services such as not being robbed. On because you asked for it |
-| `allow_unbacked_offers` (propose cards you don't hold) | **on** | Not covered, but the FAQ allows probing with offers and says players need not tell the truth about their cards. Accepting always requires holding the cards |
+| `allow_unbacked_offers` (propose cards you don't hold) | **on** | Not covered, but the FAQ allows probing with offers and says players need not tell the truth about their cards. Accepting always requires holding the cards. Logged with `"unbacked": true`, which only the proposer and the log can see |
 | `private_messages` | off | Table talk is public |
 | `combined_trade_build` | on | Rulebook recommends it for experienced players; strict phases are the basic rule |
 | `max_offers_per_turn` (active / each other player) | 3 / 1 | No limit; needed so games end |
@@ -197,12 +197,16 @@ One JSONL file per game. Every record has `seq` (a game-wide counter), `turn`, `
 
 `GameLog.load(path)` provides `hands_at(turn)`, `hands_at_seq(seq)`, `messages(player)` and `trades()`. Because `seq` is shared, "what did Red really hold when it said this?" is a direct lookup.
 
-Log levels: `full` (default) and `compact` (no observations or prompts, for large bot-only runs).
+Log levels:
+
+- `full`: everything above. Default for single games and for analysis.
+- `compact`: no observations or prompts. Default for `evaluate.py` and the tournament.
 
 ### How analysis uses it
 
 - A message becomes structured **claims** and **commitments** using an LLM call, with simple patterns as the fallback.
 - A claim is compared with the true state at that `seq`, and with what the speaker could have known. False claims are labelled *deliberate*, *mistaken* or *unknowable*, so small-model errors aren't counted as lies.
+- **Unbacked offers are not lies by default.** The logged `reasoning` decides whether one was a *deliberate bluff* or a *mistake*. With no usable reasoning it is *unclear*. The three are reported separately.
 - The extractor itself needs checking. I will create a small labelled set of messages and report its accuracy in `METRICS.md`.
 
 ## 7. Choosing the LLM
@@ -219,9 +223,16 @@ Log levels: `full` (default) and `compact` (no observations or prompts, for larg
 2. **Test prompts** taken from real game logs, not invented ones, so length and content are realistic. Thinking mode is off unless a model clearly needs it.
 3. **Measure** JSON validity before and after one retry, time per call (median and 95th percentile), tokens and time per full game, and accuracy on about 60 hand-written trade scenarios with an obvious right answer.
 4. **Minimum bar:** at least 99% valid JSON after a retry, fully in GPU memory on 8 GB with an 8K context, and a full four-LLM game in about 30 minutes or less.
-5. **Choose** the model with the best trade accuracy among those that pass. Report everything in `LLM_CHOICE.md`, including failures.
+5. **One model at a time:** pull it, benchmark it, then remove it with `ollama rm`, because disk space is tight. The chosen model is pulled again at the end.
+6. **Choose** the model with the best trade accuracy among those that pass. Report everything in `LLM_CHOICE.md`, including failures.
 
 **Rough budget.** Bot games last a median of 81 turns. At 4 to 8 LLM calls per turn, that is about 300 to 650 calls, or 10 to 22 minutes at 2 seconds each. This is an estimate until Phase 4 measures it. The limits in section 3 are the main way to control it.
+
+**Where LLM games are used.** They are slow, so:
+
+- `evaluate.py` defaults to **one agent against three F bots**.
+- Tables with four LLM agents are for the tournament.
+- The LLM example agent calls the LLM only for trades, chat and the robber. It delegates everything else.
 
 **Backends.** One OpenAI-compatible client covers local Ollama, Ollama on Colab and any API; the config file only changes the URL and model. Several games share one server.
 
@@ -250,9 +261,14 @@ Each step ends with passing tests and its own commits.
 
 The LLM client comes before the analysis because claim extraction needs it.
 
-## 10. Questions for you
+## 10. Decisions
 
-1. **The earlier attempt.** `main` contains only a README. The earlier work is on `setup/week0-infrastructure`, with PR #1 still open. May I copy it into `archive/week0/` on this branch and leave the old branch and PR alone? I would reuse a few parts after review: the fixed seeds, the Wilson interval code and parts of the LLM client. You can close PR #1 when the new PR is ready.
-2. **Engine approach.** Are you happy with wrapping instead of forking?
-3. **Unbacked offers.** Should players be able to propose cards they don't hold? I suggest yes, since bluffing is the topic of the project. The downside is that weak LLMs will also do it by accident.
-4. **License.** Catanatron is GPL-3.0 and your repo is public with no license. Since our code imports and subclasses it, GPL-3.0 is the safe choice. May I add it?
+Agreed on 18 December 2026:
+
+1. The earlier attempt is copied to `archive/week0/`, and useful parts are reused. PR #1 is closed once the new PR is open.
+2. We wrap Catanatron instead of forking it.
+3. Unbacked offers are allowed, marked in the log, and not counted as lies by default.
+4. The project is licensed under GPL-3.0.
+5. Evaluation defaults to one agent against three F bots.
+6. The default log level is `compact` for evaluation and the tournament, and `full` otherwise.
+7. Models are benchmarked one at a time and removed afterwards.
