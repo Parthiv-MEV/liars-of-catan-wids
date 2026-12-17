@@ -22,13 +22,13 @@ from tools.common import ROOT, SEATS
 SEED_FILE = ROOT / "tools" / "data" / "eval_seeds.txt"
 
 
-def board_seeds(count: int) -> list[int]:
-    """The first ``count`` evaluation boards."""
+def board_seeds(count: int, skip: int = 0) -> list[int]:
+    """The first ``count`` evaluation boards, or those after the first ``skip``."""
     lines = SEED_FILE.read_text(encoding="utf-8").splitlines()
     seeds = [int(line) for line in lines if line and not line.startswith("#")]
-    if count > len(seeds):
+    if skip + count > len(seeds):
         raise ValueError(f"there are only {len(seeds)} evaluation boards")
-    return seeds[:count]
+    return seeds[skip : skip + count]
 
 
 @dataclass

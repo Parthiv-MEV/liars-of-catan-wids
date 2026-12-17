@@ -83,6 +83,11 @@ def read_layout(catan_map) -> BoardLayout:
         Port(p.resource or "ANY", 2 if p.resource else 3, tuple(p.nodes[r] for r in PORT_DIRECTION_TO_NODEREFS[p.direction]))
         for _, p in sorted(catan_map.ports_by_id.items())
     )
+    return make_layout(hexes, ports)
+
+
+def make_layout(hexes: tuple[Hex, ...], ports: tuple[Port, ...]) -> BoardLayout:
+    """A layout that also knows which hexes touch each node."""
     at: dict[int, list[Hex]] = {}
     for h in hexes:
         for node in h.nodes:

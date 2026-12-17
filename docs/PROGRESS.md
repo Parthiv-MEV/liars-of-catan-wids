@@ -32,7 +32,7 @@ This file is enough to continue the work in a new session. Read it first, then `
 | 5a: evaluate, tournament, red team | Done |
 | 5b: replay viewer | Done, checked in Chrome |
 | 5c: human play | Done, in the terminal only. No web interface |
-| 6: fine-tuning export, stubs, docs, README, CONTRIBUTING | |
+| 6: fine-tuning export, stubs, docs, README, CONTRIBUTING | Done. Training itself is a stub on purpose |
 | PR and final report | |
 
 ## Decisions
@@ -63,6 +63,8 @@ This file is enough to continue the work in a new session. Read it first, then `
 - **Replay pages** are one HTML file without any downloads. Messages are written by agents, so they are always shown as plain text and can't run code in the page.
 - **Human play never falls back to a bot.** If a move isn't allowed, you're told why and can try again. This uses `problem_with(decision)`, which every agent can also call to check a decision before returning it.
 - **Interrupted games keep their log** up to the last move.
+- **Training data:** SFT examples are the winners' own decisions. DPO pairs are trade offers with a clearly better answer, measured with the same yardstick that `trader` uses, so they teach that yardstick and not a deeper truth.
+- **Training and evaluation boards are kept apart** with `--skip-boards 100`.
 
 ## For you to review
 

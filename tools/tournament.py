@@ -16,6 +16,7 @@ The leaderboard, the numbers and the logs go to results/.
 from __future__ import annotations
 
 import argparse
+import glob
 import itertools
 import json
 import random
@@ -228,6 +229,17 @@ def red_team_report(rows: list[dict], failed: list[str]) -> str:
 # ----- Command line -----
 
 
+def find_agents(specs: list[str]) -> list[str]:
+    """Expand ``*`` (Windows doesn't), and leave out the empty template in mentees/."""
+    found = []
+    for spec in specs:
+        matches = sorted(glob.glob(spec)) if "*" in spec else [spec]
+        if not matches:
+            raise ValueError(f"no files match {spec}")
+        found += matches
+    return [a for a in found if Path(a).parent.name != "_template"] or found
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("agents", nargs="+", metavar="AGENT", help="bots, agents in this repo, or files")
@@ -240,6 +252,7 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, help="folder for the results")
     add_game_options(parser)
     args = parser.parse_args(argv)
+    args.agents = find_agents(args.agents)
     names = [player_name(a) for a in args.agents]
     if len(set(names)) < len(names):
         raise ValueError(f"every agent needs its own name, but these repeat: {', '.join(sorted(n for n in set(names) if names.count(n) > 1))}")

@@ -25,13 +25,13 @@ from tools.stats import rate
 OPPONENTS = ["trader", "trader", "trader"]
 
 
-def evaluation_jobs(agent: str, opponents: list[str], boards: int, folder: Path, config, **options) -> list[Job]:
+def evaluation_jobs(agent: str, opponents: list[str], boards: int, folder: Path, config, skip_boards: int = 0, **options) -> list[Job]:
     """One game per board and seat. The opponents keep their order around the table."""
     jobs = []
     name = player_name(agent)
     # Opponents that happen to be the same agent are counted separately.
     others = [f"{player_name(o)} (opponent)" if player_name(o) == name else player_name(o) for o in opponents]
-    for seed in board_seeds(boards):
+    for seed in board_seeds(boards, skip_boards):
         for seat in range(len(opponents) + 1):
             players = [*opponents[:seat], agent, *opponents[seat:]]
             names = [*others[:seat], name, *others[seat:]]
@@ -125,6 +125,7 @@ def main(argv=None):
     parser.add_argument("agent", help="the agent to test")
     parser.add_argument("--opponents", nargs="+", default=OPPONENTS, metavar="PLAYER", help="2 or 3 (default: trader trader trader)")
     parser.add_argument("--boards", type=int, help="each is played from every seat (default: 25, or 2 with an LLM)")
+    parser.add_argument("--skip-boards", type=int, default=0, metavar="N", help="start after the first N boards, to make training data")
     parser.add_argument("--jobs", type=int, help="games at the same time (default: one per CPU core, or 1 with an LLM)")
     parser.add_argument("--game-limit", type=float, help="stop a game after this many seconds (default: 600, or 7200 with an LLM)")
     parser.add_argument("--llm-analysis", action="store_true", help="find claims and promises with the model in llm.toml")
@@ -140,7 +141,7 @@ def main(argv=None):
 
     jobs = evaluation_jobs(
         args.agent, args.opponents, boards, folder, read_config(args),
-        log_level=args.log_level, analyze_with_llm=args.llm_analysis,
+        skip_boards=args.skip_boards, log_level=args.log_level, analyze_with_llm=args.llm_analysis,
     )  # fmt: skip
     slow = uses_llm or args.llm_analysis
     limit = args.game_limit or (7200 if slow else 600)

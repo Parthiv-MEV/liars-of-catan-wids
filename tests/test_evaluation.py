@@ -57,6 +57,7 @@ def test_boards_are_fixed():
     """Changing these makes all earlier results incomparable."""
     assert board_seeds(3) == [15614, 41876, 65866]
     assert len(set(board_seeds(200))) == 200
+    assert not set(board_seeds(100)) & set(board_seeds(100, skip=100))
     with pytest.raises(ValueError, match="only 200"):
         board_seeds(201)
 
@@ -107,6 +108,17 @@ def test_red_team(tmp_path):
     assert [r["opponent"] for r in rows] == ["trader", *RED_TEAM]
     assert all(r["games"] == 4 and r["offers"] > 0 for r in rows)
     assert re.search(r"\| injector \| ", (tmp_path / "report.md").read_text())
+
+
+def test_finding_agents(tmp_path):
+    for name in ("_template", "asha", "ravi"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "agent.py").touch()
+    pattern = str(tmp_path / "*" / "agent.py")
+    assert [a.split("/")[-2] for a in tournament.find_agents([pattern])] == ["asha", "ravi"]
+    assert tournament.find_agents(["F", "trader"]) == ["F", "trader"]
+    with pytest.raises(ValueError, match="no files match"):
+        tournament.find_agents([str(tmp_path / "*.txt")])
 
 
 def test_names_must_differ(tmp_path):

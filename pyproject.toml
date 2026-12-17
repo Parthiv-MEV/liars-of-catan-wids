@@ -21,7 +21,7 @@ dependencies = [
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["agents", "agents.examples", "agents.template", "analysis", "catan", "llm", "tools"]
+packages = ["agents", "agents.examples", "agents.template", "analysis", "catan", "finetune", "llm", "tools"]
 
 [tool.setuptools.package-data]
 analysis = ["data/*.jsonl"]
