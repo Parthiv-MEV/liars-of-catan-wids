@@ -27,7 +27,7 @@ This file is enough to continue the work in a new session. Read it first, then `
 | 2d: template, rule-based example | Done |
 | 3a: logging, `tools.play` | Done |
 | 4a: LLM client, LLM example, fake server | Done |
-| 3b: analysis and METRICS.md | |
+| 3b: analysis and METRICS.md | Done. The LLM extractor still needs its accuracy measured on a real model |
 | 4b: benchmark script (not run), LLM_CHOICE.md, setup scripts, Colab notebook | |
 | 5: evaluate, tournament, red team, replay, human play | |
 | 6: fine-tuning export, stubs, docs, README, CONTRIBUTING | |
@@ -47,7 +47,11 @@ This file is enough to continue the work in a new session. Read it first, then `
 - **No `openai` package.** The client uses Python's standard library, plus `jsonschema` to check answers.
 - **`self.llm` needs `uses_llm = True`** in the class, so that agents also get the longer time limit.
 - **LLM cost, measured with the fake server:** about 60 calls per game for one LLM example against three traders, 140 for four of them, at about 800 prompt tokens each. Real models will trade and talk differently.
+- **What counts as a lie:** a false, checkable claim whose speaker's own logged reasoning shows intent. False claims without that evidence are reported separately (*mistaken*, *guess*, *unclear*). See `docs/METRICS.md`.
+- **The simple patterns are only a fallback.** On messages written after the patterns were finished, they found 11% of the statements. Use `--llm` for results that matter.
+- **Order of the work:** 3b was done after 4a, as planned in the design, because finding claims needs the LLM client.
 
 ## For you to review
 
 - `agents/template/agent.py`: this is what mentees will read most.
+- `docs/METRICS.md`: the definitions of a lie, a kept promise and trust. These choices shape every result.

@@ -20,7 +20,10 @@ dependencies = [
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["agents", "agents.examples", "agents.template", "catan", "llm", "tools"]
+packages = ["agents", "agents.examples", "agents.template", "analysis", "catan", "llm", "tools"]
+
+[tool.setuptools.package-data]
+analysis = ["data/*.jsonl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
