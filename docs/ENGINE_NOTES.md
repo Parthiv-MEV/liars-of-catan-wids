@@ -57,9 +57,9 @@ The one-per-turn, not-this-turn and before-the-roll rules were confirmed **(test
 
 `decide()` receives the full game: every hand, every dev card and the order of the remaining deck. The built-in bots use it:
 
-- **F plays a perfect Monopoly (tested).** It simulates each choice on the real hands. In five tests it always named the resource its opponents were secretly holding.
+- **F plays a perfect Monopoly (tested).** It simulates each choice on the real hands. In five tests it always named the resource its opponents were secretly holding. A perfect card counter could work out the same totals from public events, so this is more a free memory aid than a leak of secrets.
 - **VP can look at the next dev card**, because simulating a purchase draws the real top card.
-- **AB and SAB** simulate from the true hands.
+- **AB and SAB** simulate from the true hands, so they know exactly who holds what.
 
 Agents therefore never receive the game object, and bots receive a copy with the hidden cards redealt (see [DESIGN.md](DESIGN.md), section 4).
 
