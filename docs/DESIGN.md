@@ -1,6 +1,6 @@
 # Liars of Catan: design
 
-Status: **approved on 18 December 2026**, with the changes listed in section 10.
+Status: **approved on 18 December 2026**, with the changes listed in section 10, and built. [PROGRESS.md](PROGRESS.md) lists what is still open.
 Engine facts and test results that this design relies on are in [ENGINE_NOTES.md](ENGINE_NOTES.md).
 
 ## 1. Summary
@@ -154,8 +154,8 @@ Catanatron's bots also cannot judge trades. The adapter adds a simple rule: acce
 
 - Every call runs with a timeout (default 120 s for LLM agents, 10 s otherwise).
 - An exception, timeout or illegal answer is logged, and the bot decides instead.
-- After a timeout that does not return, the agent is replaced by the bot for the rest of that game. Python cannot safely stop a running thread, so tournaments also run each game in a process that can be killed.
-- Agents run in the same process as the referee, so Python cannot fully prevent deliberate cheating. The official interface leaks nothing, and tests will prove it.
+- After a timeout, the bot plays for the agent until its code returns. Python cannot safely stop a running thread, so evaluations and tournaments also run each game in a process that can be killed.
+- Agents run in the same process as the referee, so Python cannot fully prevent deliberate cheating. The official interface leaks nothing (`tests/test_hidden_information.py`).
 
 ## 5. Observation
 
@@ -220,7 +220,7 @@ Log levels:
 - A message becomes structured **claims** and **commitments** using an LLM call, with simple patterns as the fallback.
 - A claim is compared with the true state at that `seq`, and with what the speaker could have known. False claims are labelled *deliberate*, *mistaken* or *unknowable*, so small-model errors aren't counted as lies.
 - **Unbacked offers are not lies by default.** The logged `reasoning` decides whether one was a *deliberate bluff* or a *mistake*. With no usable reasoning it is *unclear*. The three are reported separately.
-- The extractor itself needs checking. I will create a small labelled set of messages and report its accuracy in `METRICS.md`.
+- The extractor itself needs checking. Its accuracy on labelled messages is in `METRICS.md`.
 
 ## 7. Choosing the LLM
 
@@ -232,14 +232,14 @@ Log levels:
    | `qwen3:8b` | 5.2 GB | Widely used baseline for 8 GB cards |
    | `qwen3.5:9b` | 6.6 GB | Probably the strongest, but tight on 8 GB |
 
-   Backups: `ministral-3:8b` (6.0 GB) and `gemma4:e4b` (6.1 GB for the QAT version). I will re-check the library when Phase 4 starts.
+   Backups: `ministral-3:8b` (6.0 GB) and `gemma4:e4b` (6.1 GB for the QAT version).
 2. **Test prompts** taken from real game logs, not invented ones, so length and content are realistic. Thinking mode is off unless a model clearly needs it.
 3. **Measure** JSON validity before and after one retry, time per call (median and 95th percentile), tokens and time per full game, and accuracy on about 60 hand-written trade scenarios with an obvious right answer.
 4. **Minimum bar:** at least 99% valid JSON after a retry, fully in GPU memory on 8 GB with an 8K context, and a full four-LLM game in about 30 minutes or less.
 5. **One model at a time:** pull it, benchmark it, then remove it with `ollama rm`, because disk space is tight. The chosen model is pulled again at the end.
 6. **Choose** the model with the best trade accuracy among those that pass. Report everything in `LLM_CHOICE.md`, including failures.
 
-**Rough budget (before building the example).** The finished example agent turned out to need far fewer calls: about 60 per game, or 140 for four of them. The original estimate was: bot games last a median of 81 turns. At 4 to 8 LLM calls per turn, that is about 300 to 650 calls, or 10 to 22 minutes at 2 seconds each. This is an estimate until Phase 4 measures it. The limits in section 3 are the main way to control it.
+**Rough budget (before building the example).** The finished example agent turned out to need far fewer calls: about 60 per game, or 140 for four of them. The original estimate was: bot games last a median of 81 turns. At 4 to 8 LLM calls per turn, that is about 300 to 650 calls, or 10 to 22 minutes at 2 seconds each. The time per game is unknown until the benchmark has run. The limits in section 3 are the main way to control it.
 
 **Where LLM games are used.** They are slow, so:
 

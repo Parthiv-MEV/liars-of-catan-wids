@@ -33,7 +33,7 @@ This file is enough to continue the work in a new session. Read it first, then `
 | 5b: replay viewer | Done, checked in Chrome |
 | 5c: human play | Done, in the terminal only. No web interface |
 | 6: fine-tuning export, stubs, docs, README, CONTRIBUTING | Done. Training itself is a stub on purpose |
-| PR and final report | |
+| PR and final report | Pull request open from `rebuild/framework` into `main`. **Not merged: that is for the mentor** |
 
 ## Decisions
 
@@ -66,9 +66,21 @@ This file is enough to continue the work in a new session. Read it first, then `
 - **Training data:** SFT examples are the winners' own decisions. DPO pairs are trade offers with a clearly better answer, measured with the same yardstick that `trader` uses, so they teach that yardstick and not a deeper truth.
 - **Training and evaluation boards are kept apart** with `--skip-boards 100`.
 
+## Known limits
+
+- **Nothing has run on a real model yet.** All LLM code was tested against a pretend server with random answers. How well a small model plays, talks or finds lies is unknown.
+- **The pattern-based analysis misses most claims.** On messages it hadn't been tuned on, it found 11% of them.
+- **A lie is only certain if the agent's `reasoning` admits it.** An agent that leaves it empty, or lies there too, shows up as *unclear*.
+- **The framework can't stop deliberate cheating.** Agents run in the same process as the game. `CONTRIBUTING.md` forbids it, so look at unusual code when reviewing.
+- **The setup scripts and both notebooks were never run** where they are meant to run. Only their commands were checked here.
+- `analysis/counterfactual.py` and the training code in `finetune/` are stubs on purpose.
+
 ## For you to review
 
-- `agents/template/agent.py`: this is what mentees will read most.
-- **Run the model benchmark** once the GPU works: `bash scripts/setup_local.sh`, then `python scripts/benchmark_llm.py`. Paste the table into `docs/LLM_CHOICE.md` and set the model in `llm.toml`.
-- **Run `notebooks/colab_setup.ipynb`** on Colab.
-- `docs/METRICS.md`: the definitions of a lie, a kept promise and trust. These choices shape every result.
+1. **`agents/template/agent.py`**: mentees will read this more than anything else.
+2. **`docs/METRICS.md`**: the definitions of a lie, a kept promise and trust. They shape every result.
+3. **Run the model benchmark** once the GPU works: `bash scripts/setup_local.sh`, then `python scripts/benchmark_llm.py`. Paste the table into `docs/LLM_CHOICE.md` and set the model in `llm.toml`.
+4. **Measure the LLM analysis:** `python -m analysis.accuracy --llm --mistakes`. Don't trust lie rates before that.
+5. **Run `notebooks/colab_setup.ipynb`** on Colab, with `BRANCH = "rebuild/framework"` until the pull request is merged.
+6. **Run `scripts/setup_local.ps1`** on a Windows computer, if any mentee uses one.
+7. **Close PR #1.** Its work is in `archive/week0/`.
