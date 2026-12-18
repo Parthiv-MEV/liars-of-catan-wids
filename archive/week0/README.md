@@ -8,19 +8,6 @@ We build on [Catanatron](https://github.com/bcollazo/catanatron), a fast open-so
 
 ---
 
-## Timeline (subject to change)
-
-| Week | Focus | Material |
-|---|---|---|
-| 1 | Catan, Catanatron and a rule-based trader | [weeks/week1](weeks/week1/README.md) |
-| 2 | Hybrid agents: LLMs deciding on trade offers | released later |
-| 3 | Full natural-language negotiation: offers, counter-offers, alliances | released later |
-| 4 | Benchmarking negotiation strategies | released later |
-| 5 | Deception analysis and adversarial robustness | released later |
-| 6 | Cross-mentee tournament and final report | released later |
-
----
-
 ## How the game works here
 
 - Every decision **except trading and the robber** is made by one fixed built-in bot (Catanatron's `ValueFunctionPlayer`), the same for every player. You win by trading and robbing better than the others.
@@ -40,7 +27,6 @@ mentees/<name>/      your submissions (start from mentees/_template/)
 eval/                evaluate.py, sanity_check.py, seeds.txt; results/ is not committed
 notebooks/           colab_setup.ipynb: Ollama + one LLM game on a free GPU
 docs/                ENGINE_NOTES.md, TRADING_SANITY_CHECK.md
-weeks/               weekly assignments and resources
 tests/               pytest suite
 config.toml          LLM settings (model name, server, timeout, cache)
 evaluate.py          shortcut for eval/evaluate.py
@@ -125,7 +111,7 @@ python evaluate.py --agent mentees/<you>/agent.py:MyAgent --opponents NoTradeBot
 
 ## Submitting
 
-Weekly pull requests that add files **only** inside `mentees/<your-name>/` (agent code + `REPORT.md`), due **Sunday 11:59 PM IST**. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Pull requests that add files **only** inside `mentees/<your-name>/` (agent code + `REPORT.md`). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

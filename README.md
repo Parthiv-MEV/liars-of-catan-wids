@@ -10,11 +10,11 @@ We build on [Catanatron](https://github.com/bcollazo/catanatron), a fast open-so
 
 ## Start here
 
-1. **Mentees:** begin with the pre-work, [weeks/week0](weeks/week0/README.md). It takes you through setup, the rules, your first game and your first measurement, in about 4–6 hours.
-2. Then follow one week at a time: [weeks/](weeks/README.md) has the plan for all six, with what to hand in and when.
+1. **Set up** the project as below, and play your first game.
+2. Copy the template into your own folder (`cp -r mentees/_template mentees/asha`, with your name) and measure it: `python -m tools.evaluate mentees/asha/agent.py`. That's the number to beat.
 3. **Stuck?** See *If something goes wrong* below, then ask in the group.
 
-Mentors: [docs/MENTOR_GUIDE.md](docs/MENTOR_GUIDE.md), [docs/KICKOFF.md](docs/KICKOFF.md) and [docs/REPLAY_HIGHLIGHTS.md](docs/REPLAY_HIGHLIGHTS.md).
+To see what the project measures, open a real game with lies and broken promises: [docs/REPLAY_HIGHLIGHTS.md](docs/REPLAY_HIGHLIGHTS.md).
 
 ## Set up
 
@@ -102,7 +102,7 @@ To compare two versions of your agent, use `tools.compare`, not two separate eva
 
 ## Submit
 
-Every week, fill in that week's section of `mentees/<name>/REPORT.md` and open a pull request that only changes files in your folder, by Sunday 11:59 PM IST. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps.
+Describe what you tried and found in `mentees/<name>/REPORT.md`, and open a pull request that only changes files in your folder. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps.
 
 ## Rules
 
@@ -119,8 +119,6 @@ The official rules of Catan, with a few choices where they are silent or where t
 | [LOGS.md](docs/LOGS.md) | What is in a game log |
 | [FINETUNING.md](docs/FINETUNING.md) | Training a model on your games |
 | [DESIGN.md](docs/DESIGN.md), [ENGINE_NOTES.md](docs/ENGINE_NOTES.md) | How it works inside |
-| [weeks/](weeks/README.md) | The six-week plan |
-| [MENTOR_GUIDE.md](docs/MENTOR_GUIDE.md), [KICKOFF.md](docs/KICKOFF.md) | For mentors: weekly meetings, leaderboard, tournament |
 | [REPLAY_HIGHLIGHTS.md](docs/REPLAY_HIGHLIGHTS.md) | A real game with lies, broken promises and analysis errors to look at |
 | [PROGRESS.md](docs/PROGRESS.md) | State of the project, for maintainers |
 
@@ -133,10 +131,9 @@ The official rules of Catan, with a few choices where they are silent or where t
 | `tools/` | The commands above |
 | `finetune/` | Training data from logs. The training itself is left as an exercise |
 | `mentees/` | Your agents |
-| `weeks/` | What to do each week |
 | `notebooks/` | Colab: setup, and fine-tuning |
-| `scripts/` | Local setup, the weekly leaderboard, and checks for maintainers |
-| `archive/` | The project's first attempt (PR #1), kept for reference. Not used: its `week0` is not the pre-work |
+| `scripts/` | Local setup, a leaderboard of evaluations, and checks for maintainers |
+| `archive/` | The project's first attempt (PR #1), kept for reference. Not used |
 
 Run the tests with `python -m pytest`. They take about 4 minutes.
 

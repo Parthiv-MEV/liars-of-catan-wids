@@ -1,4 +1,4 @@
-# Week N report: <your name>
+# Report: <your name>
 
 ## 1. Summary (3–4 lines)
 What did you build, and how well does it do? Give the headline number (e.g. "RuleBot wins 31.2% [27.2, 35.5] vs 3× SimpleTradeBot, chance is 25%").
@@ -33,4 +33,4 @@ Turn your rules on and off one at a time and compare the win rates (with confide
 Anything surprising: games you looked at in detail, trades that went wrong, bugs you found.
 
 ## 6. Next steps
-What you would try with one more week.
+What you would try next.

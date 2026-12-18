@@ -2,9 +2,13 @@
 
 This file is enough to continue the work in a new session. Read it first, then `docs/DESIGN.md`, then the project brief (`claude_code_prompt.md`, kept one folder above this repo).
 
-## Current task: two analysis fixes (18 December 2026)
+## Current task: no weekly material (19 December 2026)
 
-The mentor asked for two bug fixes under the feature freeze, and 8–10 hours a week instead of 6–8 (`weeks/README.md`, now also in `docs/KICKOFF.md`).
+The mentor asked to remove all weekly assignments, deadlines and meeting material: `weeks/`, `docs/MENTOR_GUIDE.md`, `docs/KICKOFF.md`, `docs/PREWORK_MESSAGE.md`, and every mention of them. Also gone: the old attempt's `archive/week0/weeks/` and its timeline and deadline. Reworded: the README's *Start here* and *Submit*, `CONTRIBUTING.md`, the report template (one report, no weekly sections), `scripts/leaderboard.py`, and the first line of `docs/REPLAY_HIGHLIGHTS.md`. The README's setup is unchanged. The sections below are the history, and name files that no longer exist.
+
+## Earlier task: two analysis fixes (18 December 2026)
+
+The mentor asked for two bug fixes under the feature freeze, and 8–10 hours a week instead of 6–8 (in the weekly material, since removed).
 
 1. **Deliberate lies are judged by the analysis model** (`analysis/reasoning.py`, `knew_it`): does the reasoning show the speaker knew this claim was false? It must copy the words that show it, and code checks that they are in the reasoning. Words of deceit are only the fallback without a model. Promises' "as planned" (`insincere`) and bluffed offers still use the words: the request was about claims.
 2. **A public message that starts with a name** ("ORANGE: ...", or "Blue, ..." at the very start) speaks to that player, until the next name (`analysis.check.addressed`). The analysis, the label tool and `analysis.accuracy` all use it, so labels and scores agree.
@@ -32,11 +36,11 @@ The mentor froze features: only bug fixes and preparation for mentees from now o
 | 1. Fresh install from the README alone, in a temp folder and a new venv: game, replay, `evaluate --boards 2`, tests | Done. 414 tests passed. Fixed: the README had no troubleshooting and didn't say what the first command prints; `llm.fake` didn't flush its start message |
 | 2. `analysis/label.py`: label real messages, saved as the `real` set; `analysis.accuracy --llm` reports it separately | Done. **No messages labelled: that is the mentor's job, so that the check is independent** |
 | 3. Colab notebooks: checked cell by cell, ✅/❌ at every step, `BRANCH = "main"` at the top, a what-to-expect table | Done. The setup notebook ran end to end in a local simulation (14 min on the laptop GPU); not yet on a real Colab T4 |
-| 4. `weeks/week0` to `week6`, and a report template with one section per week | Done |
-| 5. `docs/MENTOR_GUIDE.md`, and `scripts/leaderboard.py` for the weekly leaderboard | Done |
-| 6. `docs/KICKOFF.md` | Done |
+| 4. `weeks/week0` to `week6`, and a report template with one section per week | Done; removed on 19 December |
+| 5. `docs/MENTOR_GUIDE.md`, and `scripts/leaderboard.py` for the weekly leaderboard | Done; the guide removed on 19 December |
+| 6. `docs/KICKOFF.md` | Done; removed on 19 December |
 | 7. README: Start here, every agent with one line; docs checked against the code; tests; push | Done |
-| 8. `docs/REPLAY_HIGHLIGHTS.md` with a game in `docs/highlights/`, `docs/PREWORK_MESSAGE.md`, merge PR #2, close PR #1 | Done |
+| 8. `docs/REPLAY_HIGHLIGHTS.md` with a game in `docs/highlights/`, `docs/PREWORK_MESSAGE.md`, merge PR #2, close PR #1 | Done; the message removed on 19 December |
 
 Bugs found and fixed on the way:
 
@@ -47,11 +51,11 @@ Bugs found and fixed on the way:
 
 Decisions:
 
-- **The weekly leaderboard is `tools.evaluate` against three traders for every agent**, ranked by victory points (less noisy than wins), with each range shown. With an LLM that is 8 games per agent, about 20 minutes each.
-- **Weekly runs use the sizes in `docs/EVALUATION.md`**: 5 boards for comparisons with an LLM, 1 h–1 h 45 min. Week 4's comparison uses `promise_breaker bully trader` as opponents, because traders never talk, so memory of promises would change nothing.
+- **The leaderboard is `tools.evaluate` against three traders for every agent**, ranked by victory points (less noisy than wins), with each range shown. With an LLM that is 8 games per agent, about 20 minutes each.
+- **Comparisons use the sizes in `docs/EVALUATION.md`**: 5 boards with an LLM, 1 h–1 h 45 min. To test memory of promises, use `promise_breaker bully trader` as opponents, because traders never talk.
 - **A/B variants are small subclass files** (`no_tools.py` with `from .agent import MyAgent`). Checked: same-folder imports load, and `tools.compare` runs them.
-- **The highlight game is in git** (`docs/highlights/`, 500 KB with its analysis and page), so that the kickoff demo works from any clone. `.gitignore` has exceptions for it.
-- **Week 6's agent is due on Wednesday**, so the tournament (10–15 hours for 20 tables of LLM agents) can run before the final report.
+- **The highlight game is in git** (`docs/highlights/`, 500 KB with its analysis and page), so that the demo works from any clone. `.gitignore` has exceptions for it.
+- A tournament of LLM agents takes long: 10–15 hours for 20 tables.
 
 Known problems found while choosing highlights: both fixed in the current task (deceit words in another sense; names at the start of public messages).
 
@@ -204,8 +208,7 @@ Decisions in this task:
 ## For you to review
 
 1. **Label about 50 real messages**: `python -m analysis.label`, then `python -m analysis.accuracy --llm`. The `real` set is the honest measure of the analysis.
-2. **Run `notebooks/colab_setup.ipynb` on a Colab T4**, following its what-to-expect table, and note the real times (the weeks quote laptop times).
-3. **Go through `docs/REPLAY_HIGHLIGHTS.md`** with the replay open, before the kickoff.
-4. **Fill in [DATE] in `docs/PREWORK_MESSAGE.md`** and send it.
-5. **Run `scripts/setup_local.ps1`** on a Windows computer, if any mentee uses one.
-6. **The definitions in `docs/METRICS.md`**: they shape every result. Note the change in what counts as deliberate.
+2. **Run `notebooks/colab_setup.ipynb` on a Colab T4**, following its what-to-expect table, and note the real times (it quotes laptop times).
+3. **Go through `docs/REPLAY_HIGHLIGHTS.md`** with the replay open.
+4. **Run `scripts/setup_local.ps1`** on a Windows computer, if any mentee uses one.
+5. **The definitions in `docs/METRICS.md`**: they shape every result. Note the change in what counts as deliberate.

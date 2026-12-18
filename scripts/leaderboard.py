@@ -1,12 +1,12 @@
-"""The weekly leaderboard: one row per evaluation in a folder, best victory points first.
+"""A leaderboard: one row per evaluation in a folder, best victory points first.
 
     for agent in mentees/*/agent.py; do
         name=$(basename "$(dirname "$agent")"); [ "$name" = _template ] && continue
-        python -m tools.evaluate "$agent" --out "results/week3/$name"
+        python -m tools.evaluate "$agent" --out "results/leaderboard/$name"
     done
-    python scripts/leaderboard.py results/week3
+    python scripts/leaderboard.py results/leaderboard
 
-Ranked by victory points, because they vary less than wins. docs/MENTOR_GUIDE.md explains it.
+Ranked by victory points, because they vary less than wins (docs/EVALUATION.md).
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def table(found: list[dict]) -> str:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("folder", help="a folder with one evaluation per agent, e.g. results/week3")
+    parser.add_argument("folder", help="a folder with one evaluation per agent, e.g. results/leaderboard")
     args = parser.parse_args(argv)
     found = rows(args.folder)
     if not found:

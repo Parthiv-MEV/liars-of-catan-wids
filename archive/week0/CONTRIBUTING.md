@@ -1,6 +1,6 @@
 # How to submit your work
 
-Every weekly submission is a **pull request** to this repository.
+Every submission is a **pull request** to this repository.
 
 ## Rules
 
@@ -15,10 +15,6 @@ Every weekly submission is a **pull request** to this repository.
 4. **Fair play:** read the game only through `liars.view` (your own hand plus public information). Don't read other players' hands or hidden cards from `game.state`. `evaluate.py` prints a warning when an agent's code looks like it does.
 5. **Don't commit generated files:** no `eval/results/`, logs, `.llm_cache/`, model weights or notebooks with huge outputs. The `.gitignore` already covers most of them.
 
-## Deadline
-
-**Sunday, 11:59 PM IST** each week. The pull request must be open by then; you may keep pushing small fixes to it until it is reviewed.
-
 ## Step by step
 
 ```bash
@@ -27,15 +23,15 @@ git clone --recurse-submodules https://github.com/<you>/liars-of-catan-wids.git
 cd liars-of-catan-wids
 git remote add upstream https://github.com/Parthiv-MEV/liars-of-catan-wids.git
 
-# each week
+# for each pull request
 git checkout main && git pull upstream main
-git checkout -b week1-<your-name>
-cp -r mentees/_template mentees/<your-name>     # first week only
+git checkout -b <your-name>-v1
+cp -r mentees/_template mentees/<your-name>     # the first time only
 # ... write your agent, run evaluate.py, write REPORT.md ...
 git add mentees/<your-name>
-git commit -m "Week 1: RuleBot (<your-name>)"
-git push origin week1-<your-name>
+git commit -m "RuleBot (<your-name>)"
+git push origin <your-name>-v1
 # open a pull request on GitHub into Parthiv-MEV/liars-of-catan-wids:main
 ```
 
-Title the pull request `Week N: <your name>`.
+Title the pull request with your name and what it adds.

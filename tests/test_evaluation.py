@@ -182,7 +182,7 @@ def test_mean_interval():
     assert t95(1000) == 1.96 and mean_interval([1])[1] == float("-inf")
 
 
-def test_weekly_leaderboard(tmp_path, capsys):
+def test_leaderboard(tmp_path, capsys):
     import importlib.util
     from pathlib import Path
 
@@ -190,9 +190,9 @@ def test_weekly_leaderboard(tmp_path, capsys):
     leaderboard = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(leaderboard)
     for name in ("rule_based", "template"):
-        evaluate.main([name, "--boards", "1", "--out", str(tmp_path / "week1" / name)])
+        evaluate.main([name, "--boards", "1", "--out", str(tmp_path / "leaderboard" / name)])
     capsys.readouterr()
-    leaderboard.main([str(tmp_path / "week1")])
+    leaderboard.main([str(tmp_path / "leaderboard")])
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].startswith("| Rank | Agent |") and len([line for line in lines if line.startswith("| 1 |") or line.startswith("| 2 |")]) == 2
     with pytest.raises(SystemExit):

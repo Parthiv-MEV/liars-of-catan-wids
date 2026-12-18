@@ -44,6 +44,6 @@ The trading effect is small (≈ 1.75 pp per player for a naive trader), so:
 - **Expect bigger effects from better traders, not from the rules.** SimpleTradeBot completes about 1 trade per game. Agents that offer 2-for-1 deals, target what opponents actually need (visible from their buildings and production), or accept more often will trade much more. Week 1 should measure completed trades per game. If good rule-based agents still sit near 1–2, change the format (below).
 - **Let agents pick the build priority** (city / settlement / dev card / road) through an optional hook passed to the built-in bot. Right now the bot spends cards however it likes, so a trade made "for a city" may end up buying a road. This is the change most likely to make trading matter.
 - **Report the robber separately.** It is already as strong a lever as trading. Showing it in `evaluate.py` (e.g. cards stolen from the leader, production blocked) would let mentees see where their wins come from.
-- **Add counter-offers in Week 3** (respond with a modified offer instead of yes/no). The data shows that one-shot offers rarely match, and counter-offers are exactly the negotiation the project is about.
+- **Add counter-offers later** (respond with a modified offer instead of yes/no). The data shows that one-shot offers rarely match, and counter-offers are exactly the negotiation the project is about.
 - **Use 2,000+ games for final comparisons** and keep the fixed seeds.
 - Keep `max_offers_per_turn = 1` for now. More offers didn't help, and with LLM agents every offer costs calls.

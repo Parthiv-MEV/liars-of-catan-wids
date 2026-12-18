@@ -1,6 +1,6 @@
 # Replay highlights
 
-One real game, with eight moments worth showing: in the kickoff, in week 5, or to anyone who asks what this project measures.
+One real game, with eight moments worth showing to anyone who asks what this project measures.
 
 **The game:** four copies of the LLM example (`llm_example`, an early version of its prompt) on `qwen3.5:4b`, board 1, played on 18 December 2026 on a laptop GPU. 79 turns, 133 messages, 7 trades, 13 robber moves. WHITE won with 10 points, with RED on 9. The analysis is by `qwen3.5:9b`. It was chosen because it has a bit of everything: real bluffs, mistakes that look like lies, promises nobody kept, a lopsided trade, and analysis errors.
 

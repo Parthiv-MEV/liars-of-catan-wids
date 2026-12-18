@@ -3,8 +3,8 @@
 Pull requests from mentees only add files inside **`mentees/<your name>/`**:
 
 - `agent.py`: your agent.
-- `REPORT.md`: what you tried and what you found, one section per week. The template has the headings.
-- Your earlier versions (`week1.py`...) and the variants you compare against (`no_tools.py`...), as each week's README asks.
+- `REPORT.md`: what you tried and what you found. The template has the headings.
+- Your earlier versions (`v1.py`...) and the variants you compare against (`no_tools.py`...).
 - Other files that your agent needs, such as prompts, if they are small.
 
 Please don't change anything else. If you find a bug or miss a feature, open an issue, or a separate pull request with only that change.
@@ -25,16 +25,14 @@ git push -u origin asha                              # then open a pull request 
 
 If you can't push to this repository, fork it first, clone your fork, and open the pull request from it. Once, in your clone: `git remote add upstream https://github.com/Parthiv-MEV/liars-of-catan-wids.git`, so that you can get the latest code.
 
-**Every week after the first**, start from the latest `main`, which has everyone's merged work and any fixes:
+**For each new pull request**, start from the latest `main`, which has everyone's merged work and any fixes:
 
 ```bash
 git checkout main
 git pull                                             # with a fork: git pull upstream main
-git checkout -b asha-week2                           # a new branch for each week
+git checkout -b asha-v2                              # a new branch for each pull request
 # ... work, then add, commit, push and open a pull request as above
 ```
-
-The deadline is **Sunday, 11:59 PM IST**. [weeks/README.md](weeks/README.md) has the plan.
 
 ## Before you open it
 
