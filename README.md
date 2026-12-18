@@ -21,7 +21,13 @@ pip install -e ".[dev]"
 python -m tools.play trader trader trader trader
 ```
 
-The last command plays a whole game between four bots. You don't need a language model to start.
+The last command plays a whole game between four bots, in about a second, and prints where it saved the game's log (`Log: logs/....jsonl`). You don't need a language model to start.
+
+If something goes wrong:
+
+- **Windows:** type `python` instead of `python3`. If `activate` is refused in PowerShell, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+- **Ubuntu or Debian, "ensurepip is not available":** run `sudo apt install python3-venv`, delete the `.venv` folder, and try again.
+- **"No module named tools" or "catan":** you are in another folder, or the virtual environment isn't active. `cd liars-of-catan-wids` and activate it again. You need to activate it in every new terminal.
 
 **To use a language model on your computer** (a GPU with 8 GB is enough for small ones), run `bash scripts/setup_local.sh`. On Windows, use `scripts\setup_local.ps1`. It installs [Ollama](https://ollama.com) and downloads a model.
 
@@ -103,7 +109,7 @@ The official rules of Catan, with a few choices where they are silent or where t
 | `mentees/` | Your agents |
 | `archive/` | Old material |
 
-Run the tests with `python -m pytest`.
+Run the tests with `python -m pytest`. They take about 4 minutes.
 
 ## License
 

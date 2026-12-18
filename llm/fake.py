@@ -152,7 +152,7 @@ def main():
     parser.add_argument("--delay", type=float, default=0, help="seconds per answer, to imitate a real model")
     args = parser.parse_args()
     with FakeServer(port=args.port, delay=args.delay) as server:
-        print(f"Pretend model server at {server.url}. Stop it with Ctrl+C.")
+        print(f"Pretend model server at {server.url}. Stop it with Ctrl+C.", flush=True)
         try:
             threading.Event().wait()
         except KeyboardInterrupt:
