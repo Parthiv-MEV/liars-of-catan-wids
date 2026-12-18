@@ -106,6 +106,16 @@ def test_files(tmp_path, capsys):
         export.main([str(tmp_path / "empty"), "--out", str(tmp_path / "out")])
 
 
+def test_a_few_boards_still_keep_one_for_validation():
+    """With 5 boards and 10%, the share alone usually picks none, as for boards 101 to 105."""
+    boards = {32900, 61526, 71518, 88383, 93654}  # --skip-boards 100 --boards 5
+    assert not any(export.is_validation(seed, 0.1) for seed in boards)
+    assert len(export.validation_boards(boards, 0.1)) == 1
+    assert export.validation_boards({101}, 0.1) == set()  # one board can't be split, even if it's a validation board
+    assert export.is_validation(101, 0.1) and len(export.validation_boards({101, 32900}, 0.9)) == 1
+    assert export.validation_boards(boards, 0) == set()
+
+
 def test_stubs_say_that_they_are_stubs():
     for function, args in (
         (train_sft.train, ("model", None, None)),

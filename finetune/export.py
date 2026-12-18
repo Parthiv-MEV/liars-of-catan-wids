@@ -20,7 +20,7 @@ from collections import Counter
 from pathlib import Path
 
 from catan.board import Hex, Port, make_layout
-from catan.log import GameLog
+from catan.log import GameLog, _open
 from catan.observation import Limits, Observation, PlayerView
 from catan.types import Event, Message, Offer, Response, freeze
 from catan.value import after_trade, bank_rates, hand_score, production
@@ -181,7 +181,31 @@ def is_validation(seed: int, share: float) -> bool:
     Whole boards are kept apart. Two decisions from one game are so similar that the
     validation set would otherwise not be new to the model.
     """
-    return int(hashlib.sha256(str(seed).encode()).hexdigest(), 16) % 1000 < share * 1000
+    return _rank(seed) < share * 1000
+
+
+def _rank(seed: int) -> int:
+    """A fixed number from 0 to 999 for every board, that looks random."""
+    return int(hashlib.sha256(str(seed).encode()).hexdigest(), 16) % 1000
+
+
+def validation_boards(seeds: set[int], share: float) -> set[int]:
+    """The boards kept for validation: at least one, and never all of them. None for a single board.
+
+    With few boards, ``share`` alone often picks none: with 5 boards and 10%, more often than not.
+    """
+    if share <= 0 or len(seeds) < 2:
+        return set()
+    chosen = {seed for seed in seeds if is_validation(seed, share)} or {min(seeds, key=_rank)}
+    if chosen == seeds:
+        chosen.remove(max(seeds, key=_rank))
+    return chosen
+
+
+def _seed(path: Path) -> int:
+    """The board of a game, from the first line of its log."""
+    with _open(path, "r") as file:
+        return json.loads(file.readline())["seed"]
 
 
 def find_logs(paths: list[Path]) -> list[Path]:
@@ -201,10 +225,12 @@ def export(logs: list[Path], out: Path, validation: float = 0.1, only_llm: bool 
     counts: Counter = Counter()
     names = [f"{kind}_{part}" for kind in ("sft", "dpo") for part in ("train", "valid")]
     files = {name: open(out / f"{name}.jsonl", "w", encoding="utf-8") for name in names}
+    seeds = {path: _seed(path) for path in logs}
+    valid = validation_boards(set(seeds.values()), validation)
     try:
         for path in logs:
             log = GameLog.load(path)
-            part = "valid" if is_validation(log.header["seed"], validation) else "train"
+            part = "valid" if seeds[path] in valid else "train"
             for kind, examples in (("sft", sft_examples(log, only_llm)), ("dpo", dpo_pairs(log))):
                 for example in examples:
                     key = json.dumps([kind, {k: v for k, v in example.items() if k != "info"}], sort_keys=True)
