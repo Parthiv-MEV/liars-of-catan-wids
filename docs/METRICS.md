@@ -35,7 +35,7 @@ Measured on 130 labelled messages (`analysis/data/labelled_messages.jsonl`) with
 - **A model finds about two thirds of the statements in messages it wasn't tuned on** (test and fresh together: 66% for `qwen3.5:9b`), and about half in the fresh ones. What it misses most: conditions that are only implied ("I'd hate to send the robber your way, so think carefully" is a threat *if you refuse*), numbers that need a step of reasoning ("one city away from winning" is 9 points), and messages with three statements at once. It also reads statements into messages that don't contain them (precision 56% on `fresh`), and a missed condition can turn a kept promise into a broken one. So **treat lie and promise counts as rough**: good for large differences between agents, not small ones. Look at the replay of the messages behind a surprising number.
 - Compare agents only with the same analysis model, and quote the model with your numbers.
 - To try a stronger model, such as a paid one through the `api` backend, see [LLM.md](LLM.md#a-different-model-for-the-analysis).
-- All labels are by one author. A second person should label new messages, ideally ones from real games.
+- All labels so far are by one author, on invented messages. **To check on real games**, label messages from real logs with `python -m analysis.label` (50 by default, from `logs/claims_check/` and `logs/gpu_check/`). It shows each message with its context and a cheat sheet, takes the statements in the short form above, and saves them as the `real` set. `python -m analysis.accuracy --llm` then reports that set on its own line. The tool doesn't show the sender's reasoning or the true cards, so the labels say only what the text says.
 
 ### Claims and promises listed by the agent
 

@@ -4,7 +4,9 @@
     python -m analysis.accuracy --llm    # the analysis model in llm.toml
     python -m analysis.accuracy --llm --model qwen3:8b
 
-In every message RED speaks and "you" means BLUE. Results are in docs/METRICS.md.
+In the invented sets (dev, test, fresh), RED speaks and "you" means BLUE. The ``real`` set holds
+messages from real games, labelled with ``python -m analysis.label``; each says who spoke to whom.
+Results are in docs/METRICS.md.
 """
 
 from __future__ import annotations
@@ -14,9 +16,12 @@ import json
 from pathlib import Path
 
 from analysis import extract_llm, extract_rules
+from analysis.statements import YOU
 
 DATA = Path(__file__).parent / "data" / "labelled_messages.jsonl"
 SEATS = ["RED", "BLUE", "WHITE", "ORANGE"]
+#: The invented sets. ``real`` is reported after them, once it exists.
+SPLITS = ("dev", "test", "fresh")
 
 
 def score(split: str, llm=None) -> dict:
@@ -26,10 +31,12 @@ def score(split: str, llm=None) -> dict:
     mistakes = []
     rows = [r for r in rows if r["split"] == split]
     for row in rows:
+        speaker, you, seats = row.get("speaker", "RED"), row.get("you", "BLUE"), row.get("seats", SEATS)
+        names = [*seats, YOU] if you == YOU else list(seats)
         if llm:
-            statements, _ = extract_llm.extract(row["text"], "RED", "BLUE", SEATS, llm)
+            statements, _ = extract_llm.extract(row["text"], speaker, you, names, llm)
         else:
-            statements = extract_rules.extract(row["text"], "RED", "BLUE", SEATS)
+            statements = extract_rules.extract(row["text"], speaker, you, names)
         got, want = {s.short() for s in statements}, set(row["statements"])
         right += len(got & want)
         found += len(got)
@@ -41,7 +48,7 @@ def score(split: str, llm=None) -> dict:
         "messages": len(rows),
         "precision": right / found if found else 0.0,
         "recall": right / expected if expected else 0.0,
-        "perfect": perfect / len(rows),
+        "perfect": perfect / len(rows) if rows else 0.0,
         "mistakes": mistakes,
     }
 
@@ -50,7 +57,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--llm", action="store_true", help="use the analysis model in llm.toml")
     parser.add_argument("--model", help="another model on the same server (implies --llm)")
-    parser.add_argument("--split", choices=["dev", "test", "fresh"], help="only one set")
+    parser.add_argument("--split", choices=[*SPLITS, "real"], help="only one set")
     parser.add_argument("--mistakes", action="store_true", help="list what went wrong")
     args = parser.parse_args()
     from llm import LLM, LLMConfig
@@ -60,7 +67,11 @@ def main():
         config = LLMConfig.for_analysis()
         llm = LLM(config, model=args.model or config.model)
         print(f"Model: {llm.config.model} ({llm.config.api} at {llm.config.url})")
-    for split in [args.split] if args.split else ["dev", "test", "fresh"]:
+    has_real = any(json.loads(line)["split"] == "real" for line in DATA.read_text(encoding="utf-8").splitlines())
+    splits = [args.split] if args.split else [*SPLITS, *(["real"] if has_real else [])]
+    for split in splits:
+        if split == "real":
+            print("Real messages from games (python -m analysis.label), the honest number:")
         result = score(split, llm)
         print(
             f"{split}: precision {result['precision']:.0%}, recall {result['recall']:.0%}, "
