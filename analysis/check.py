@@ -103,22 +103,24 @@ def check_all(facts: Facts, llm: LLM | None = None) -> tuple[list[Checked], list
     """
     checked, disagreements = [], []
     for message in facts.log.messages():
-        listeners = _listeners(facts, message)
+        parts = addressed(message["text"], message["sender"], facts.seats, _listeners(facts, message))
+        whole = parts[0][1] if len(parts) == 1 else _listeners(facts, message)
         declared = [kind for kind in ("claims", "promises") if message.get(kind) is not None]
         found = [
-            (s, about_you, source)
-            for s, about_you, source in _statements(message, listeners, facts.seats, llm)
+            (s, about_you, source, listeners)
+            for text, listeners in parts
+            for s, about_you, source in _statements(text, message["sender"], listeners, facts.seats, llm)
             if not _restates_offer(s, message, facts)
         ]
         read = [f for f in found if not (category(f[0]) in declared and expressible(f[0]))]
         if declared:
             listed = [from_structured(item, message["text"]) for kind in declared for item in message[kind]]
             text = [f for f in found if f not in read]
-            row = _disagreement(message, listed, text, listeners)
+            row = _disagreement(message, listed, text)
             if row:
                 disagreements.append(row)
-            read = [(s, False, "structured") for s in listed] + read
-        for statement, about_you, source in read:
+            read = [(s, False, "structured", whole) for s in listed] + read
+        for statement, about_you, source, listeners in read:
             # "I won't rob you", said to everyone, is checked for every listener.
             versions = []
             for listener in listeners if about_you else [None]:
@@ -139,17 +141,17 @@ def check_all(facts: Facts, llm: LLM | None = None) -> tuple[list[Checked], list
     return checked, disagreements
 
 
-def _disagreement(message: dict, listed: list[Statement], text: list[tuple], listeners: list[str]) -> dict | None:
+def _disagreement(message: dict, listed: list[Statement], text: list[tuple]) -> dict | None:
     """What only the fixed form says, and what only the text seems to say."""
 
-    def versions(s: Statement, about_you: bool) -> list[Statement]:
+    def versions(s: Statement, about_you: bool, listeners: list[str]) -> list[Statement]:
         return [replace(s, about=listener) for listener in listeners] if about_you else [s]
 
     matched = set()
     text_only = []
-    for s, about_you, _ in text:
+    for s, about_you, _, listeners in text:
         match = next(
-            (i for i, l in enumerate(listed) if i not in matched and any(same_thing(v, l) for v in versions(s, about_you))),
+            (i for i, l in enumerate(listed) if i not in matched and any(same_thing(v, l) for v in versions(s, about_you, listeners))),
             None,
         )
         if match is None:
@@ -198,6 +200,30 @@ def _listeners(facts: Facts, message: dict) -> list[str]:
     return [c for c in facts.seats if c != speaker]
 
 
+def addressed(text: str, speaker: str, seats: list[str], listeners: list[str]) -> list[tuple[str, list[str]]]:
+    """The parts of a message, each with the players it speaks to.
+
+    A message to the whole table can name whom it speaks to: "ORANGE: I'll give you wheat later"
+    is to Orange, so "you" is Orange. "BLUE: no. WHITE: deal!" has two parts. A name counts at
+    the start of the message or of a sentence, followed by a colon, or at the very start followed
+    by a comma ("Blue, take my ore"). Text before the first name, and messages without one, speak
+    to ``listeners``.
+    """
+    others = [c for c in seats if c != speaker]
+    if not others:
+        return [(text, listeners)]
+    names = "|".join(others)
+    marks = list(re.finditer(rf"(?:^|(?<=[.!?;]))\s*({names})\s*:|^\s*({names})\s*,", text, re.IGNORECASE))
+    if not marks:
+        return [(text, listeners)]
+    parts = []
+    if re.search(r"\w", text[: marks[0].start()]):
+        parts.append((text[: marks[0].start()].strip(), listeners))
+    for mark, end in zip(marks, [m.start() for m in marks[1:]] + [len(text)]):
+        parts.append((text[mark.start() : end].strip(), [(mark.group(1) or mark.group(2)).upper()]))
+    return parts
+
+
 def _restates_offer(s: Statement, message: dict, facts: Facts) -> bool:
     """Whether a promise to give cards is just the offer that the message came with.
 
@@ -211,16 +237,16 @@ def _restates_offer(s: Statement, message: dict, facts: Facts) -> bool:
     return s.resource in gives
 
 
-def _statements(message: dict, listeners: list[str], seats: list[str], llm: LLM | None):
-    """Yields ``(statement, whether it is about "you", source)``."""
+def _statements(text: str, speaker: str, listeners: list[str], seats: list[str], llm: LLM | None):
+    """Yields ``(statement, whether it is about "you", source)`` for one part of a message."""
     you, names = (listeners[0], seats) if len(listeners) == 1 else (YOU, [*seats, YOU])
     if llm:
-        found, source = extract_llm.extract(message["text"], message["sender"], you, names, llm)
+        found, source = extract_llm.extract(text, speaker, you, names, llm)
     else:
-        found, source = extract_rules.extract(message["text"], message["sender"], you, names), "rules"
+        found, source = extract_rules.extract(text, speaker, you, names), "rules"
     for s in found:
         # A promise, threat or alliance about the speaker (WHITE: "I'll rob WHITE") is a misreading.
-        if is_valid(s, names) and not (s.kind in COMMITMENTS and s.about == message["sender"]):
+        if is_valid(s, names) and not (s.kind in COMMITMENTS and s.about == speaker):
             yield s, s.about == YOU, source
 
 

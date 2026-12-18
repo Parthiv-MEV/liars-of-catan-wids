@@ -78,3 +78,22 @@ def test_the_real_set_is_scored_with_its_own_speaker(files, monkeypatch):
     monkeypatch.setattr(accuracy, "DATA", files[1])
     result = accuracy.score("real")
     assert result["messages"] == 3 and result["recall"] == 1.0
+
+
+def test_a_message_that_names_a_player_is_labelled_and_scored_with_them(tmp_path, monkeypatch):
+    """ "ORANGE: ..." to the whole table: "you" is Orange, on the screen and when scoring."""
+    story = Story().go_to(1).say("RED", "ORANGE: I'll give you 2 wheat later.")
+    log = tmp_path / "game.jsonl"
+    log.write_text("".join(json.dumps(r) + "\n" for r in story.end().records))
+    (item,) = label.candidates([str(log)], seed=0)
+    assert item["parts"] == [["ORANGE: I'll give you 2 wheat later.", "ORANGE"]]
+    shown = []
+    label.show(item, 0, 1, shown.append)
+    assert any('"you" = ORANGE (named at the start)' in line for line in shown)
+    assert label.read_statement("promise give YOU WHEAT", item)[0] is None  # "you" is one player here
+    data = tmp_path / "labelled.jsonl"
+    data.write_text("")
+    keys = iter(["promise give ORANGE WHEAT", "", "q"])
+    label.label([item], 1, read=lambda _: next(keys), write=lambda _: None, data=data, skipped_path=tmp_path / "s.txt")
+    monkeypatch.setattr(accuracy, "DATA", data)
+    assert accuracy.score("real")["recall"] == 1.0

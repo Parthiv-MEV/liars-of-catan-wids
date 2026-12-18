@@ -23,7 +23,7 @@ import random
 from pathlib import Path
 
 from analysis.accuracy import DATA
-from analysis.check import _listeners
+from analysis.check import _listeners, addressed
 from analysis.extract_llm import parse
 from analysis.facts import Facts
 from analysis.statements import GOALS, YOU, is_valid
@@ -79,6 +79,7 @@ def candidates(patterns: list[str], seed: int) -> list[dict]:
                 "speaker": m["sender"],
                 "you": listeners[0] if len(listeners) == 1 else YOU,
                 "listeners": listeners,
+                "parts": [[part, to[0] if len(to) == 1 else YOU] for part, to in addressed(text, m["sender"], log.seats, listeners)],
                 "seats": log.seats,
                 "turn": m["turn"],
                 "phase": m["phase"],
@@ -131,14 +132,15 @@ def save_skipped(skipped: list[str], path: Path = SKIPPED) -> None:
 
 def read_statement(line: str, item: dict) -> tuple[str | None, str]:
     """The statement in its standard short form, or None, and a note to show."""
-    names = list(item["seats"]) + ([YOU] if item["you"] == YOU else [])
+    several = any(you == YOU for _, you in _parts(item))
+    names = list(item["seats"]) + ([YOU] if several else [])
     s = parse(line, names)
     if s is None or not is_valid(s, names):
         return None, "not understood. Type ? for the forms"
     if s.kind == "intent" and line.split()[-1].lower() not in GOALS:
         return None, f"the goal must be one of: {', '.join(GOALS)}"
-    if s.about == YOU and item["you"] != YOU:
-        return None, f'this message has one listener: write {item["you"]} for "you"'
+    if s.about == YOU and not several:
+        return None, f'"you" is one player here: write {_you(item)} for "you"'
     short = s.short()
     typed = " ".join(line.split())
     note = "ok" if short.lower() == typed.lower() else f"ok, read as: {short}"
@@ -159,9 +161,26 @@ def show(item: dict, done: int, wanted: int, write) -> None:
     if item["offer"]:
         write(f"  about offer: {item['offer']}")
     to = item["to"] or ", ".join(item["listeners"])
-    you = f'"you" = {item["you"]}' if item["you"] != YOU else '"you" = several players: write YOU'
-    write(f"\n{item['speaker']} says to {to}  ({you}; \"I\" = {item['speaker']}):")
+    write(f"\n{item['speaker']} says to {to}  ({_you(item)}; \"I\" = {item['speaker']}):")
     write(f'  "{item["text"]}"')
+
+
+def _parts(item: dict) -> list:
+    """The parts of the message and whom each one's "you" is (``analysis.check.addressed``)."""
+    return item.get("parts") or [[item["text"], item["you"]]]
+
+
+def _you(item: dict) -> str:
+    """What "you" means in this message, for the screen."""
+
+    def one(you: str) -> str:
+        return "several players: write YOU" if you == YOU else you
+
+    parts = _parts(item)
+    if len(parts) == 1:
+        named = parts[0][1] != item["you"]
+        return f'"you" = {one(parts[0][1])}' + (" (named at the start)" if named else "")
+    return '"you" = ' + "; ".join(f'{one(you)} in "{part[:20]}..."' for part, you in parts)
 
 
 def label(items: list[dict], wanted: int, read=input, write=print, data: Path = DATA, skipped_path: Path = SKIPPED) -> int:

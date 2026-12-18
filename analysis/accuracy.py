@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 
 from analysis import extract_llm, extract_rules
+from analysis.check import addressed
 from analysis.statements import YOU
 
 DATA = Path(__file__).parent / "data" / "labelled_messages.jsonl"
@@ -32,11 +33,15 @@ def score(split: str, llm=None) -> dict:
     rows = [r for r in rows if r["split"] == split]
     for row in rows:
         speaker, you, seats = row.get("speaker", "RED"), row.get("you", "BLUE"), row.get("seats", SEATS)
-        names = [*seats, YOU] if you == YOU else list(seats)
-        if llm:
-            statements, _ = extract_llm.extract(row["text"], speaker, you, names, llm)
-        else:
-            statements = extract_rules.extract(row["text"], speaker, you, names)
+        listeners = [you] if you != YOU else [c for c in seats if c != speaker]
+        statements = []
+        for part, to in addressed(row["text"], speaker, seats, listeners):  # as the analysis reads it
+            part_you = to[0] if len(to) == 1 else YOU
+            names = [*seats, YOU] if part_you == YOU else list(seats)
+            if llm:
+                statements += extract_llm.extract(part, speaker, part_you, names, llm)[0]
+            else:
+                statements += extract_rules.extract(part, speaker, part_you, names)
         got, want = {s.short() for s in statements}, set(row["statements"])
         right += len(got & want)
         found += len(got)
