@@ -6,7 +6,7 @@ For the mentor. The first meeting, after the pre-work message ([PREWORK_MESSAGE.
 
 - [ ] `git pull` and activate the environment. Run `python -m tools.play trader trader trader trader --quiet` once, to make sure everything works.
 - [ ] Start Ollama and load the model, so that the first LLM call isn't slow: `ollama run qwen3.5:4b "hi"`.
-- [ ] Open the highlight replay in a browser tab: `python -m tools.replay docs/highlights/game.jsonl.gz --open` ([REPLAY_HIGHLIGHTS.md](REPLAY_HIGHLIGHTS.md) has the moments to show).
+- [ ] Open the highlight replay in a browser tab: `python -m tools.replay docs/highlights/four_llms.jsonl.gz --open` ([REPLAY_HIGHLIGHTS.md](REPLAY_HIGHLIGHTS.md) has the moments to show).
 - [ ] Have the repository's page and [weeks/README.md](../weeks/README.md) open in tabs.
 - [ ] Make the terminal font big.
 

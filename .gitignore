@@ -18,6 +18,8 @@ replays/
 *.analysis.json
 !analysis/data/*.jsonl
 !llm/data/*.jsonl
+!docs/highlights/*.jsonl.gz
+!docs/highlights/*.analysis.json
 
 # LLM cache and model files
 .llm_cache/
