@@ -104,7 +104,9 @@ def is_valid(s: Statement, seats: list[str]) -> bool:
 
 
 def normalize(s: Statement) -> Statement:
-    """Write the same statement in the same way: ``= 0`` becomes ``none``."""
+    """Write the same statement in the same way: ``= 0`` becomes ``none``, and ``>= 1`` becomes ``some``."""
     if s.kind == "hand" and s.count == 0 and s.op in ("=", "<="):
         return replace(s, op="none", count=None)
+    if s.kind == "hand" and s.count == 1 and s.op == ">=":
+        return replace(s, op="some", count=None)
     return s

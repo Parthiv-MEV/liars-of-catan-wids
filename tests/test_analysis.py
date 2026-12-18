@@ -5,7 +5,7 @@ import json
 import pytest
 
 from agents import load_player
-from analysis import extract_rules
+from analysis import extract_llm, extract_rules
 from analysis.accuracy import score
 from analysis.check import check_messages
 from analysis.facts import Facts
@@ -277,10 +277,8 @@ class TestExtraction:
         return LLM(LLMConfig(url=server.url, model="t", cache_dir=str(tmp_path)))
 
     def test_with_a_model(self, tmp_path):
-        blank = dict.fromkeys(("about", "resource", "amount", "count", "card", "action", "goal", "turns"))
-        claim = blank | {"quote": "ore is what I'm missing", "kind": "hand", "condition": "none"}
-        claim |= {"about": "RED", "resource": "ORE", "amount": "none"}
-        useless = claim | {"resource": None}
+        claim = {"quote": "ore is what I'm missing", "statement": "hand RED ORE none"}
+        useless = {"quote": "ore", "statement": "hand RED none"}
         with FakeServer(lambda messages, schema: json.dumps({"statements": [claim, useless]})) as server:
             story = Story(RED={"ORE": 1}).go_to(1).say("RED", "Ore is what I'm missing.")
             item = only(story, llm=self.llm(server, tmp_path))
@@ -320,6 +318,29 @@ def test_deceit_needs_to_be_our_own():
 
 def test_short_form():
     assert Statement("promise", "BLUE", action="not_rob", condition="trade").short() == "promise not_rob BLUE if trade"
+
+
+@pytest.mark.parametrize(
+    "text, short, turns",
+    [
+        ("hand red wool >=2", "hand RED SHEEP >=2", None),
+        ("hand ORANGE ORE >=1", "hand ORANGE ORE some", None),
+        ("hand RED ORE 0", "hand RED ORE none", None),
+        ("intent RED longest road", "intent longest_road", None),
+        ("promise not_rob BLUE if trade for 8 turns", "promise not_rob BLUE if trade", 8),
+        ("promise not_trade WHITE forever.", "promise not_trade WHITE", -1),
+        ("promise not_rob BLUE WHEAT", "promise not_rob BLUE", None),  # a resource only counts for give
+        ("threat other if rob", "threat other if rob", None),
+    ],
+)
+def test_reading_the_short_form(text, short, turns):
+    s = extract_llm.parse(text, ["RED", "BLUE", "WHITE", "ORANGE"])
+    assert (s.short(), s.turns) == (short, turns)
+
+
+@pytest.mark.parametrize("text", ["nothing", "hand RED ORE", "points RED", "promise BLUE", "hand GREEN ORE 2"])
+def test_short_forms_that_are_not_statements(text):
+    assert extract_llm.parse(text, ["RED", "BLUE"]) is None
 
 
 def test_a_real_mixed_game(tmp_path):
