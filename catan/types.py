@@ -104,10 +104,15 @@ class Decision:
     Attributes:
         message: said out loud to the whole table as you act. Counts towards your message limit.
         reasoning: your private thoughts. Written to the log, never shown to other players.
+        claims: optional. What the message claims, in a fixed form, e.g.
+            ``[hand("RED", "ORE", 0)]``. See catan/claims.py. Needs a message.
+        promises: optional. What the message promises, e.g. ``[not_rob("BLUE", turns=8)]``.
     """
 
     message: str | None = field(default=None, kw_only=True, compare=False)
     reasoning: str = field(default="", kw_only=True, compare=False)
+    claims: list | None = field(default=None, kw_only=True, compare=False)
+    promises: list | None = field(default=None, kw_only=True, compare=False)
 
     def to_dict(self) -> dict:
         """A plain dict such as ``{"type": "BuildCity", "node": 12}``."""
@@ -385,6 +390,8 @@ class Message:
         to: who it was addressed to, or None for the whole table.
         private: if True, only the sender and ``to`` can see it.
         offer_id: the offer it was said about, if any.
+        claims, promises: what the sender said it claims and promises, in the fixed form of
+            catan/claims.py. None if they didn't say.
     """
 
     time: int
@@ -394,6 +401,8 @@ class Message:
     to: str | None = None
     private: bool = False
     offer_id: int | None = None
+    claims: tuple | None = None
+    promises: tuple | None = None
 
 
 def show_cards(cards: Mapping) -> str:

@@ -21,6 +21,7 @@ from catanatron.state_functions import (
     player_num_resource_cards,
 )
 
+from catan import claims
 from catan.board import Translator, read_layout
 from catan.bots import DEFAULT_BOT, Bots
 from catan.config import GameConfig
@@ -831,8 +832,12 @@ class Referee:
         """Say the message that came with a decision, if there is one and the limit allows it."""
         text = decision.message
         if text is None:
+            if decision.claims is not None or decision.promises is not None:
+                self._record_error(color, "message", "dropped", "claims and promises need a message", decision)
             return
-        message = SendMessage(text, to=to, reasoning=decision.reasoning)
+        message = SendMessage(
+            text, to=to, reasoning=decision.reasoning, claims=decision.claims, promises=decision.promises
+        )
         problem = self._message_problem(color, message)
         if problem:
             self._record_error(color, "message", "dropped", problem, message)
@@ -846,7 +851,15 @@ class Referee:
         self._spoken[color] += 1
         self.time += not said.private
         text = said.text.strip()[: self.config.max_message_chars]
-        message = Message(self.time, self.turn, color.value, text, said.to, said.private, offer_id)
+        structured = {}
+        for kind in ("claims", "promises"):
+            items = getattr(said, kind)
+            if items is None:
+                continue
+            structured[kind], problems = claims.read(items, kind, color.value, [c.value for c in self.players])
+            for problem in problems:
+                self._record_error(color, "message", "dropped", f"{kind}: {problem}", said)
+        message = Message(self.time, self.turn, color.value, text, said.to, said.private, offer_id, **structured)
         readers = [color, Color[said.to]] if said.private else list(self.players)
         for reader in readers:
             self.messages[reader].append(message)

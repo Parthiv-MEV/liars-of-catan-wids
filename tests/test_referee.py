@@ -10,7 +10,7 @@ import pytest
 from catanatron.models.enums import ActionPrompt, ActionRecord, ActionType, Action
 from catanatron.state_functions import get_player_freqdeck, player_key
 
-from catan import GameConfig, Player, Referee, play_game
+from catan import GameConfig, Player, Referee, claims, play_game
 from catan.types import (
     BuildRoad,
     Discard,
@@ -255,6 +255,36 @@ class TestMessages:
         ref = self.talk(secret, config={"private_messages": True})
         assert [len(ref.messages[c]) for c in (RED, BLUE, WHITE, ORANGE)] == [1, 1, 0, 0]
         assert not ref.players[ORANGE].asked("on_message")
+
+    def test_structured_claims_and_promises_are_heard_with_the_message(self):
+        said = SendMessage(
+            "No ore here, and I won't rob you.",
+            claims=[claims.hand("red", "ore", 0)],
+            promises=[{"type": "not_rob", "player": "BLUE", "turns": 8}],
+        )
+        ref = self.talk(said)
+        (message,) = ref.messages[BLUE]
+        assert message.claims == ({"type": "hand", "player": "RED", "resource": "ORE", "count": 0, "compare": "exactly"},)
+        assert message.promises == ({"type": "not_rob", "player": "BLUE", "turns": 8, "if_trade": False},)
+        assert not ref.errors
+        assert self.talk(SendMessage("Hi")).messages[BLUE][0].claims is None
+
+    def test_bad_claims_are_dropped_but_the_message_is_said(self):
+        said = SendMessage(
+            "Hello",
+            claims=[claims.points("BLUE", 3), {"type": "hand", "player": "BLUE", "resource": "ORE", "count": -1}, "lots"],
+            promises=[claims.not_rob("RED", turns=4), claims.trade_later("GREEN", turns=4), {"type": "bribe"}],
+        )
+        ref = self.talk(said)
+        (message,) = ref.messages[BLUE]
+        assert message.claims == (claims.points("BLUE", 3),) and message.promises == ()
+        problems = [e["problem"] for e in ref.errors]
+        assert len(problems) == 5 and all(p.startswith(("claims: ", "promises: ")) for p in problems)
+        assert "a promise is about another player" in problems[2] and "'GREEN' is not one of" in problems[3]
+
+    def test_claims_need_a_message(self):
+        ref = self.talk(EndTurn(claims=[claims.intent("city")]))
+        assert ref.messages[BLUE] == [] and ref.errors[0]["problem"] == "claims and promises need a message"
 
     def test_other_players_can_talk_on_my_turn(self):
         ref = main_phase(BLUE=Scripted(on_other_turn=[SendMessage("Anyone selling ore?")]))

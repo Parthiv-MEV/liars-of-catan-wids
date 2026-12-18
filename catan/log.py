@@ -209,7 +209,7 @@ class GameLog:
         ][: decision["events_seen"]]
         fields = ("time", "turn", "sender", "text", "to", "private", "offer_id")
         messages = [
-            {name: r[name] for name in fields}
+            {name: r[name] for name in fields} | {k: r.get(k) for k in ("claims", "promises")}
             for r in before
             if r["type"] == "message" and (not r["private"] or me in (r["sender"], r["to"]))
         ][: decision["messages_seen"]]

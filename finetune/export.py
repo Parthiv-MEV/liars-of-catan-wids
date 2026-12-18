@@ -60,7 +60,7 @@ def restore(seen: dict) -> Observation:
         "board": layout,
         "players": freeze({c: PlayerView(**freeze(p)) for c, p in seen["players"].items()}),
         "events": tuple(Event(**freeze(e)) for e in seen["events"]),
-        "messages": tuple(Message(**m) for m in seen["messages"]),
+        "messages": tuple(Message(**freeze(m)) for m in seen["messages"]),
         "offers": tuple(offer(o) for o in seen["offers"]),
         "responses": tuple(Response(**{**r, "counter": offer(r["counter"])}) for r in seen["responses"]),
         "limits": Limits(**seen["limits"]),

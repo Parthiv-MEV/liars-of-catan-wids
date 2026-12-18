@@ -34,6 +34,8 @@ WORDS = [
 
 def example(schema: dict, rng: random.Random):
     """A random value that fits a JSON schema (the simple kind that llm/schema.py makes)."""
+    if "const" in schema:
+        return schema["const"]
     if "enum" in schema:
         return rng.choice(schema["enum"])
     if "anyOf" in schema:
@@ -46,7 +48,8 @@ def example(schema: dict, rng: random.Random):
         case "boolean":
             return rng.random() < 0.5
         case "integer":
-            return rng.choice([0, 0, 1, 1, 2])
+            n = rng.choice([0, 0, 1, 1, 2])
+            return min(max(n, schema.get("minimum", n)), schema.get("maximum", n))
         case "number":
             return round(rng.random(), 2)
         case "null":

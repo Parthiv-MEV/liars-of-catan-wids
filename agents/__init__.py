@@ -4,6 +4,7 @@ Start with ``agents/template/agent.py``.
 """
 
 from agents.base import Agent
+from catan import claims
 from agents.loading import load_player
 from catan.types import (
     Accept,
@@ -52,5 +53,6 @@ __all__ = [
     "Reject",
     "RollDice",
     "SendMessage",
+    "claims",
     "load_player",
 ]
