@@ -25,6 +25,18 @@ Any decision can carry two texts:
     message="..."    said out loud to the whole table. Counts towards your message limit.
     reasoning="..."  your private thoughts. Only written to the log. Please fill this in:
                      it is how we tell a deliberate lie from a mistake.
+
+A message can also list what it claims and promises, so that the analysis checks exactly
+what you meant instead of guessing it from the text (optional; see catan/claims.py):
+
+    SendMessage("I have no ore. Leave me alone and I'll trade with you next round.",
+                claims=[claims.hand("RED", "ORE", 0)],
+                promises=[claims.trade_later("BLUE", turns=4)])
+
+    claims:   hand(player, resource, count), points(player, count), dev_card(player, card),
+              intent("city")
+    promises: not_rob(player, turns), trade_later(player, turns), no_trade_with(player, turns),
+              alliance(against, "rob" or "not_trade", turns). ``turns`` is the deadline.
 """
 
 from agents import (  # noqa: F401  (you will need these sooner or later)
@@ -50,6 +62,7 @@ from agents import (  # noqa: F401  (you will need these sooner or later)
     Reject,
     RollDice,
     SendMessage,
+    claims,
 )
 
 
@@ -227,7 +240,10 @@ class MyAgent(Agent):
         return None
 
     def on_message(self, obs, message):
-        """Somebody said something: ``message.sender``, ``message.text``. Return nothing."""
+        """Somebody said something: ``message.sender``, ``message.text``. Return nothing.
+
+        ``message.claims`` and ``message.promises`` are what they listed, or None.
+        """
         # TODO: e.g. remember promises in self.memory
 
     def on_event(self, obs, event):

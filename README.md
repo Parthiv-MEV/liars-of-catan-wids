@@ -48,6 +48,7 @@ def respond_to_offer(self, obs, offer, options):
 
 - `obs` is everything you are allowed to know ([docs/OBSERVATION.md](docs/OBSERVATION.md)).
 - `message` is said out loud. `reasoning` is private and only goes to the log. **Always fill in `reasoning`:** it is how we tell a deliberate lie from a mistake.
+- A message can also list what it claims and promises (`claims=[claims.hand("RED", "ORE", 0)]`). The analysis then checks exactly those, instead of guessing from the text. See [docs/METRICS.md](docs/METRICS.md#claims-and-promises-listed-by-the-agent).
 - `self.delegate()` lets the bot decide. `self.tools`, `self.memory` and `self.llm` are there to help.
 - If your code crashes, is too slow or returns something illegal, a bot makes that decision and the game goes on.
 

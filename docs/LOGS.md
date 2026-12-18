@@ -26,11 +26,11 @@ Every record has `type`, `seq` (its position in the log), `turn` and `phase`. `s
 | `header` | `seed`, `seats`, `names`, `llm_players`, `config`, `board`, `versions`, `level`, `info` |
 | `state` | After every change: `players` (each with `hand`, `dev_cards`, `vp`, `visible_vp`), `bank`, `dev_cards_left` |
 | `event` | `event` (the kind, see [OBSERVATION.md](OBSERVATION.md)), `player`, `data`, and `visible_to` (null if everyone saw it) |
-| `message` | `sender`, `text`, `to`, `private`, `offer_id` if it was said about an offer, and the sender's `reasoning` |
+| `message` | `sender`, `text`, `to`, `private`, `offer_id` if it was said about an offer, `claims` and `promises` if the sender listed them (else null; see `catan/claims.py`), and the sender's `reasoning` |
 | `offer` | `offer` (`id`, `proposer`, `to`, `give`, `want`, `parent_id`, `round`), `unbacked` (the proposer didn't hold the cards), `reasoning` |
 | `decision` | `player`, `method`, `options`, `observation`, `decision` (with `message` and `reasoning`), `bot` (which bot decided, or null), `fallback` (true if the agent's own answer was unusable), `seconds` |
 | `llm_call` | `player`, `method`, `decision_seq` (the decision it was for), `model`, `messages`, `reply`, tokens, time, cache hit, retries |
-| `error` | `player`, `method`, `kind` (`exception`, `timeout`, `illegal`, or `dropped` for a message over the limit), `problem`, `answer` |
+| `error` | `player`, `method`, `kind` (`exception`, `timeout`, `illegal`, or `dropped` for a message over the limit, or a listed claim or promise that isn't valid), `problem`, `answer` |
 | `result` | `winner`, `turns`, `victory_points`, `trades`, `errors` |
 
 - When an agent has nothing to say or propose on another player's turn, nothing is logged.

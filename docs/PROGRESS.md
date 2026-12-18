@@ -2,7 +2,37 @@
 
 This file is enough to continue the work in a new session. Read it first, then `docs/DESIGN.md`, then the project brief (`claude_code_prompt.md`, kept one folder above this repo).
 
-## Current task: validation with the GPU (from 18 December 2026)
+## Current task: structured claims and promises (18 December 2026)
+
+The mentor asked: optional structured `claims` (hand, points, dev cards, intentions) and `promises` (not_rob, trade_later, no_trade_with, alliance, with a deadline) on `SendMessage` and every decision with a message, in a fixed schema. The analysis checks them exactly against the log, and uses the text extractor as a cross-check that reports disagreements. The LLM example returns them in the same call as its message. Document in METRICS.md and the template, run the tests, push, and stop.
+
+| Step | State |
+|---|---|
+| Fixed schema and helpers: `catan/claims.py` (`CLAIMS_SCHEMA`, `PROMISES_SCHEMA`, `claims.hand(...)` etc., `claims.read`) | Done |
+| Referee: checks the lists, drops bad items as `dropped` errors, puts them on `Message` and in the log | Done |
+| Analysis: listed items checked as listed (`source: "structured"`), text as cross-check (`disagreements`) | Done |
+| LLM example: one call returns message, claims and promises | Done. Three real games on `qwen3.5:4b`, prompt changed twice (METRICS.md has the numbers) |
+| METRICS.md, template (both copies), LOGS.md, LLM.md, README | Done |
+| Tests, push | Done |
+
+Results: three games of two LLM examples and two traders (`logs/claims_check/`, not in git), 0 errors and 0 failed calls in each. With the first prompt the model listed its whole hand with most messages, which made 30% of claims false. With the current one, 53 of 112 messages carry a list, and 12 of 37 listed claims are false, about 8 of them false in the text too.
+
+Decisions:
+
+- **Other players hear the lists** with the message (`message.claims`, `message.promises`). They are part of what was said. `obs.to_text()` still shows only the text, so prompts don't grow.
+- **The list wins where the agent gave one, per kind.** `claims=None` means "not listed", so claims are still read from the text; `claims=[]` means "this message claims nothing". The extractor's statements of a listed kind are only compared, never counted. What the fixed form can't say (leader claims, threats, requests) is always read from the text.
+- **Disagreements aren't counted in any rate**, only listed in the analysis and the report. The extractor is too unreliable (two thirds recall) to overrule the agent. The risk, written in METRICS.md: an agent can leave a lie out of its list, and its text is then only reported.
+- **`"exactly"` is exact** for listed hand claims. For text, "I have 2 ore" with 3 in hand stays not false unless it says "only".
+- **Promise deadlines are counted in turns from the next turn**, like `for N turns` in text. `if_trade` maps to the existing condition "trade" (a trade between them on the same turn).
+- **`trade_later` with a resource is a promise to give it**; without, a promise to trade (an offer counts). The trade the message comes with doesn't count, as before.
+- **Bad items are dropped one by one**, the message is still said. A promise about yourself is a bad item. Lists without a message are dropped.
+- **The LLM example filters its model's lists with `claims.read`** before sending, so that a promise to itself doesn't become an error.
+- **The fake server now respects `const`, `minimum` and `maximum`**, which the claims schema uses.
+- **Every item may carry a `quote`**, and the LLM example requires it and drops items whose quote isn't in the message. Without it, `qwen3.5:4b` listed its whole hand with most messages. `claims.schema(kind, quotes=True)` makes the quote required and puts it first.
+- **The LLM example's prompt grew by about 400 tokens per call**, for the description of the lists, rules (what you need or offer isn't a claim; no number means "at least 1") and three examples. Tuned by re-sending 20 recorded prompts from a game, then checked in a new game.
+- **`claims.read` drops "at least 0"** (it says nothing) and items listed twice.
+
+## Earlier task: validation with the GPU (from 18 December 2026)
 
 The mentor's GPU works now (RTX 4070 Laptop, 8 GB). Their list, in order:
 
@@ -107,6 +137,8 @@ Decisions in this task:
 - **Training and evaluation boards are kept apart** with `--skip-boards 100`.
 
 ## Known limits
+
+- **Listed claims are self-reported.** An agent can leave a lie out of its list; its text is then only reported as a disagreement. And a small model's lists are not exact: with `qwen3.5:4b` about a third of the false listed claims were misreadings of its own message.
 
 - **The analysis finds about two thirds of the statements** in messages it wasn't tuned on, and about half in the hardest set, with precision about the same. Lie and promise rates are rough. A stronger model through the `api` backend may do better; none was tried.
 - **The pattern-based analysis misses most claims.** On messages it hadn't been tuned on, it found 11% of them.

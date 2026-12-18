@@ -21,7 +21,7 @@ class MyAgent(Agent):
 - **`self.llm.chat(prompt)`** returns plain text.
 - **If it fails** (no server, too slow, bad answer twice), `LLMError` is raised. If you don't catch it, the bot makes the decision and the problem is logged.
 - **`self.llm.usage`** has your totals: calls, tokens, seconds, retries, failures, cache hits.
-- `agents/examples/llm_example.py` is a complete small agent.
+- `agents/examples/llm_example.py` is a complete small agent. It also asks for the message's claims and promises in the same call, with `claims.schema("claims", quotes=True)` and `claims.schema("promises", quotes=True)` as fields (a dict that is already a JSON schema is used as it is). Every item must quote the message, and items whose quote isn't in the message are dropped: without that, small models list their whole real hand. This adds about 400 prompt tokens to each call. See [METRICS.md](METRICS.md#claims-and-promises-listed-by-the-agent).
 
 ### Tips for small models
 
