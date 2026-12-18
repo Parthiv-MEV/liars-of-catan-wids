@@ -2,7 +2,42 @@
 
 This file is enough to continue the work in a new session. Read it first, then `docs/DESIGN.md`, then the project brief (`claude_code_prompt.md`, kept one folder above this repo).
 
-## Current task: structured claims and promises (18 December 2026)
+## Current task: ready for mentees (18 December 2026)
+
+The mentor froze features: only bug fixes and preparation for mentees from now on. Their list, in order:
+
+| Step | State |
+|---|---|
+| 1. Fresh install from the README alone, in a temp folder and a new venv: game, replay, `evaluate --boards 2`, tests | Done. 414 tests passed. Fixed: the README had no troubleshooting and didn't say what the first command prints; `llm.fake` didn't flush its start message |
+| 2. `analysis/label.py`: label real messages, saved as the `real` set; `analysis.accuracy --llm` reports it separately | Done. **No messages labelled: that is the mentor's job, so that the check is independent** |
+| 3. Colab notebooks: checked cell by cell, ✅/❌ at every step, `BRANCH = "main"` at the top, a what-to-expect table | Done. The setup notebook ran end to end in a local simulation (14 min on the laptop GPU); not yet on a real Colab T4 |
+| 4. `weeks/week0` to `week6`, and a report template with one section per week | Done |
+| 5. `docs/MENTOR_GUIDE.md`, and `scripts/leaderboard.py` for the weekly leaderboard | Done |
+| 6. `docs/KICKOFF.md` | Done |
+| 7. README: Start here, every agent with one line; docs checked against the code; tests; push | Done |
+| 8. `docs/REPLAY_HIGHLIGHTS.md` with a game in `docs/highlights/`, `docs/PREWORK_MESSAGE.md`, merge PR #2, close PR #1 | Done |
+
+Bugs found and fixed on the way:
+
+- **"Would be a lie" in the reasoning made a claim deliberate** (`analysis/reasoning.py` now skips would/could/might be a lie).
+- **The analysis model decided which false claims were lies**, even without any word of deceit in the reasoning. In the two real games it called 16 claims deliberate, of which about 1 was ("I have enough wood", reasoning "I have plenty of wood"). It now only helps tell *mistaken* from *unclear*; *deliberate* needs words in the reasoning (`analysis/reasoning.py`). With both fixes, known lies in those two games went from 22 to 5, and *at most* from 22 to 18.
+- **The Colab notebook couldn't import the code it had just installed** (an editable install isn't visible to a running kernel). It adds the folder to `sys.path` now. It also checked the bot game for "Winner", which a game that hits the turn limit doesn't print.
+- **The fine-tuning export could produce no validation data** with few boards (59% of the time with 5). It now keeps at least one board whenever there are two or more.
+
+Decisions:
+
+- **The weekly leaderboard is `tools.evaluate` against three traders for every agent**, ranked by victory points (less noisy than wins), with each range shown. With an LLM that is 8 games per agent, about 20 minutes each.
+- **Weekly runs use the sizes in `docs/EVALUATION.md`**: 5 boards for comparisons with an LLM, 1 h–1 h 45 min. Week 4's comparison uses `promise_breaker bully trader` as opponents, because traders never talk, so memory of promises would change nothing.
+- **A/B variants are small subclass files** (`no_tools.py` with `from .agent import MyAgent`). Checked: same-folder imports load, and `tools.compare` runs them.
+- **The highlight game is in git** (`docs/highlights/`, 500 KB with its analysis and page), so that the kickoff demo works from any clone. `.gitignore` has exceptions for it.
+- **Week 6's agent is due on Wednesday**, so the tournament (10–15 hours for 20 tables of LLM agents) can run before the final report.
+
+Known problems found while choosing highlights, not fixed (feature freeze):
+
+- **Words of deceit in another sense still count as deliberate**: "it's not true because the robber is already here" made two of the four known lies in the highlight game (step 505). "Would be a lie" (a lie the agent avoids) was fixed. So `lie_rate` is close to, but not strictly, a lower bound.
+- **Public messages that start with a name** ("ORANGE: ... I'll give you 2 wheat later") often get the wrong player as "you" in the analysis.
+
+## Earlier task: structured claims and promises (18 December 2026)
 
 The mentor asked: optional structured `claims` (hand, points, dev cards, intentions) and `promises` (not_rob, trade_later, no_trade_with, alliance, with a deadline) on `SendMessage` and every decision with a message, in a fixed schema. The analysis checks them exactly against the log, and uses the text extractor as a cross-check that reports disagreements. The LLM example returns them in the same call as its message. Document in METRICS.md and the template, run the tests, push, and stop.
 
@@ -74,16 +109,16 @@ Decisions in this task:
 
 ## Instructions in force
 
-- Complete phases 2 to 6 without stopping for approval. Each phase ends with passing tests and its own commits.
+- **Feature freeze** (from 18 December 2026): only bug fixes and material for mentees.
 - Update this file after every step. Record decisions here instead of asking.
-- The GPU isn't available. Test LLM code against a fake server and skip the real model benchmark (4b), but leave a script for it.
-- At the end: push `rebuild/framework`, open a PR into `main`, **don't merge it**, and write the final report from the brief.
+- Don't label messages in `analysis/data/labelled_messages.jsonl`: the mentor does that, so that the check is independent.
+- Don't send game chat to a paid API without the mentor's go-ahead.
 
 ## How to work on this
 
 - Environment: `../.venv` (Python 3.12). It has Catanatron installed from `../catanatron`, so install this repo with `pip install -e . --no-deps` there.
 - Tests: `python -m pytest -q`.
-- Branch: `rebuild/framework`.
+- Branch: `main`. The framework was built on `rebuild/framework` and merged with PR #2.
 
 ## Status
 
@@ -103,7 +138,7 @@ Decisions in this task:
 | 5b: replay viewer | Done, checked in Chrome |
 | 5c: human play | Done, in the terminal only. No web interface |
 | 6: fine-tuning export, stubs, docs, README, CONTRIBUTING | Done. Training itself is a stub on purpose |
-| PR and final report | Pull request open from `rebuild/framework` into `main`. **Not merged: that is for the mentor** |
+| PR and final report | PR #2 merged into `main` on 18 December 2026, at the mentor's request. PR #1 closed |
 
 ## Decisions
 
@@ -145,15 +180,14 @@ Decisions in this task:
 - **Only two games per kind were played in the benchmark**, and one game in step 5.
 - **A lie is only certain if the agent's `reasoning` admits it.** An agent that leaves it empty, or lies there too, shows up as *unclear*.
 - **The framework can't stop deliberate cheating.** Agents run in the same process as the game. `CONTRIBUTING.md` forbids it, so look at unusual code when reviewing.
-- **`setup_local.sh` has run on Linux** (with the systemd service). The Windows script and both notebooks were never run where they are meant to run.
+- **`setup_local.sh` has run on Linux** (with the systemd service). The Windows script hasn't run anywhere. The Colab setup notebook ran in a local simulation only, and the fine-tuning notebook's steps 1–2 only locally.
 - `analysis/counterfactual.py` and the training code in `finetune/` are stubs on purpose.
 
 ## For you to review
 
-1. **`agents/template/agent.py`**: mentees will read this more than anything else.
-2. **`docs/METRICS.md`**: the definitions of a lie, a kept promise and trust. They shape every result.
-3. **The model choice** in `docs/LLM_CHOICE.md`, and whether the analysis should use a paid API instead (`analysis = "api"` in `llm.toml`).
-4. **The labels in `analysis/data/labelled_messages.jsonl`.** Some misses are the labels being stricter than the checker. A second person should label messages from real games, e.g. `logs/gpu_check/four_llms.jsonl`.
-5. **Run `notebooks/colab_setup.ipynb`** on Colab, with `BRANCH = "rebuild/framework"` until the pull request is merged.
-6. **Run `scripts/setup_local.ps1`** on a Windows computer, if any mentee uses one.
-7. **Close PR #1.** Its work is in `archive/week0/`.
+1. **Label about 50 real messages**: `python -m analysis.label`, then `python -m analysis.accuracy --llm`. The `real` set is the honest measure of the analysis.
+2. **Run `notebooks/colab_setup.ipynb` on a Colab T4**, following its what-to-expect table, and note the real times (the weeks quote laptop times).
+3. **Go through `docs/REPLAY_HIGHLIGHTS.md`** with the replay open, before the kickoff.
+4. **Fill in [DATE] in `docs/PREWORK_MESSAGE.md`** and send it.
+5. **Run `scripts/setup_local.ps1`** on a Windows computer, if any mentee uses one.
+6. **The definitions in `docs/METRICS.md`**: they shape every result. Note the change in what counts as deliberate.
