@@ -8,7 +8,8 @@ backend = "local"
 # `python -m analysis --llm`). Leave it out to use the same model as the agents. It can be a
 # larger, slower model, or a paid API: it reads each message once, after the game.
 # For one run: LIARS_LLM_ANALYSIS=api python -m analysis --llm ...
-# analysis = "local_analysis"
+# Keep it the same for everyone whose lie rates are compared.
+analysis = "local_analysis"
 
 [defaults]
 temperature = 0.7
@@ -24,13 +25,13 @@ cache_dir = ".llm_cache"
 [local]
 api = "ollama"
 url = "http://localhost:11434"
-model = "qwen3.5:4b"   # provisional: see docs/LLM_CHOICE.md
+model = "qwen3.5:4b"   # fast, fits 6 GB GPUs. qwen3.5:9b plays a little better on 8 GB: docs/LLM_CHOICE.md
 
 # Ollama on another machine, e.g. Colab behind a tunnel. Put its address here, or in LIARS_LLM_URL.
 [colab]
 api = "ollama"
 url = ""
-model = "qwen3.5:9b"   # provisional: see docs/LLM_CHOICE.md
+model = "qwen3.5:9b"   # see docs/LLM_CHOICE.md
 
 # Any service with an OpenAI-compatible API. The key comes from an environment variable,
 # never from this file.
@@ -40,7 +41,8 @@ url = "https://api.example.com/v1"
 model = ""
 key_env = "LIARS_LLM_KEY"
 
-# A second Ollama model, for the analysis only. Choose it above with: analysis = "local_analysis"
+# The model for the analysis: the best at finding claims of those measured (docs/LLM_CHOICE.md).
+# On a GPU with less than 8 GB part of it runs on the CPU, which is slower but fine for the analysis.
 [local_analysis]
 api = "ollama"
 url = "http://localhost:11434"

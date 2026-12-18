@@ -24,7 +24,17 @@ Measured on 130 labelled messages (`analysis/data/labelled_messages.jsonl`) with
 | **`fresh` (40)** | **after the patterns were finished** | **80%** | **11%** |
 
 - **`fresh` is the honest number.** The patterns only know sentences like the ones they were written for. One mistake it revealed (a claim about Orange taken as a claim about the speaker) was fixed afterwards, so running it now gives 100% and 14%.
-- **So use `--llm` for anything you report.** Its accuracy depends on the model and hasn't been measured yet. Run `python -m analysis.accuracy --llm --mistakes` first, and quote the result with your findings.
+- **So use `--llm` for anything you report.** With a model (`python -m analysis.accuracy --llm --model <name>`), on 18 December 2026:
+
+| Model | `dev` precision / recall (used to tune the prompt) | `test` | **`fresh`** | Seconds per message |
+|---|---|---|---|---|
+| `qwen3.5:9b` (the analysis model in `llm.toml`) | 79% / 79% | 83% / 77% | **56% / 54%** | 0.9 |
+| `qwen3:8b` | 84% / 84% | 82% / 79% | **54% / 54%** | 0.6 |
+| `qwen3.5:4b` | 67% / 76% | 76% / 72% | **53% / 51%** | 0.8 |
+
+- **A model finds about two thirds of the statements in messages it wasn't tuned on** (test and fresh together: 66% for `qwen3.5:9b`), and about half in the fresh ones. What it misses most: conditions that are only implied ("I'd hate to send the robber your way, so think carefully" is a threat *if you refuse*), numbers that need a step of reasoning ("one city away from winning" is 9 points), and messages with three statements at once. It also reads statements into messages that don't contain them (precision 56% on `fresh`), and a missed condition can turn a kept promise into a broken one. So **treat lie and promise counts as rough**: good for large differences between agents, not small ones. Look at the replay of the messages behind a surprising number.
+- Compare agents only with the same analysis model, and quote the model with your numbers.
+- To try a stronger model, such as a paid one through the `api` backend, see [LLM.md](LLM.md#a-different-model-for-the-analysis).
 - All labels are by one author. A second person should label new messages, ideally ones from real games.
 
 ## Claims
