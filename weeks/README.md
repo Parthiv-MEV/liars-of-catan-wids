@@ -13,7 +13,7 @@
 ## Every week
 
 - **Hand in a pull request** that only changes files in `mentees/<your name>/`: your `agent.py`, and `REPORT.md` with that week's section filled in. [CONTRIBUTING.md](../CONTRIBUTING.md) has the steps.
-- **Deadline: Sunday, 11:59 PM IST** (in week 6, your final agent is due on Wednesday). Plan on roughly 6–8 hours a week; long runs can go overnight. A pull request that is late, or doesn't work yet, is still much better than none. Say in it what's missing.
+- **Deadline: Sunday, 11:59 PM IST** (in week 6, your final agent is due on Wednesday). Plan on roughly 8–10 hours a week; long runs can go overnight. A pull request that is late, or doesn't work yet, is still much better than none. Say in it what's missing.
 - **Keep your old versions.** Before you change your agent at the start of a week, copy it: `cp mentees/asha/agent.py mentees/asha/week1.py` (with your name, and last week's number). You compare against these files, so keep them in your folder.
 - **Your numbers have to come from commands you ran yourself.** Paste the tables the tools print.
 

@@ -78,7 +78,7 @@ Show [weeks/README.md](../weeks/README.md).
 | 5 | Deception and robustness |
 | 6 | Tournament and final report |
 
-- Every week: a README with tasks, a pull request into `mentees/<your name>/` with your agent and your report section, **due Sunday 11:59 PM IST**.
+- Every week: a README with tasks, a pull request into `mentees/<your name>/` with your agent and your report section, **due Sunday 11:59 PM IST**. Plan on about 8–10 hours a week; long runs can go overnight.
 - Every Tuesday, a leaderboard: everyone's agent, the same games. It's for fun and for finding broken agents, not for grades.
 - Grading is mostly the report: clear numbers, honest about what didn't work.
 - The rules of the game: [CONTRIBUTING.md](../CONTRIBUTING.md). No reading other players' cards from the engine; lying in chat is allowed, and is what we study.
