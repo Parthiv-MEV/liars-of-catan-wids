@@ -44,6 +44,21 @@ class MyAgent(Agent):
 
 These environment variables win over the file: `LIARS_LLM`, `LIARS_LLM_URL`, `LIARS_LLM_MODEL`, `LIARS_LLM_CONFIG`.
 
+### A different model for the analysis
+
+Finding claims and promises in the chat (`--llm-analysis`, `python -m analysis --llm`) can use another backend than the agents. It reads each message once, after the game, so it can afford a larger, slower model, or a paid API. Name it at the top of `llm.toml`:
+
+```toml
+backend = "local"             # the agents, while playing
+analysis = "local_analysis"   # finding claims and promises
+```
+
+Without an `analysis` line, the analysis uses the agents' model. For one run: `LIARS_LLM_ANALYSIS=api`. `LIARS_LLM_ANALYSIS_URL` and `LIARS_LLM_ANALYSIS_MODEL` win over its address and model. `LIARS_LLM_URL` and `LIARS_LLM_MODEL` then only change the agents' model.
+
+Measure a model before you trust its findings: `python -m analysis.accuracy --llm --model <name>`.
+
+**With a paid API** (`analysis = "api"`): set `url` and `model` in `[api]`, and put the key in the environment variable that `key_env` names (`LIARS_LLM_KEY`), never in the file. The analysis sends every chat message of the game to that service, so only use one you are allowed to send them to. Servers that refuse a JSON schema in `response_format` get it described in the prompt instead.
+
 ## Without a GPU
 
 ```bash
@@ -56,4 +71,5 @@ LIARS_LLM_URL=http://localhost:11500 python -m tools.play llm_example trader tra
 - **Cache.** The answer to an identical prompt is reused from `.llm_cache/`, so repeating a game costs nothing. It also means a repeated prompt always gets the same answer, whatever the temperature. Pass `cache=False` to turn it off for a call, or delete the folder.
 - **Context size.** We ask Ollama for 8192 tokens. Its default on small GPUs is 4096, and Ollama cuts longer prompts without an error. This is also why the client uses Ollama's own API instead of its OpenAI-style one, which can't change the context size.
 - **Several games, one server.** Any number of games can use the same server; requests wait in line. `OLLAMA_NUM_PARALLEL=2 ollama serve` answers two at once, but needs more GPU memory.
+- **Replies that are cut off.** A model that writes until it reaches `max_tokens` leaves its JSON unfinished. The retry then asks for short texts and allows twice as many tokens. Ask for short reasoning in your prompt ("in one or two sentences"), or every such call costs two.
 - **Thinking models.** `think = false` turns their thinking off, because it makes every call several times slower. Try `self.llm.ask(..., think=True)` for a single important decision, with a larger `max_tokens`.

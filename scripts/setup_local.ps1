@@ -18,16 +18,41 @@ if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
     exit
 }
 
-try { Invoke-RestMethod http://localhost:11434/api/version | Out-Null }
-catch {
-    Write-Host "Starting Ollama..."
-    Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden
-    Start-Sleep -Seconds 5
+function Test-Ollama {
+    try { Invoke-RestMethod http://localhost:11434/api/version -TimeoutSec 2 | Out-Null; return $true } catch { return $false }
+}
+function Wait-Ollama {
+    for ($i = 0; $i -lt 30; $i++) { if (Test-Ollama) { return $true }; Start-Sleep -Seconds 1 }
+    return $false
+}
+
+# Start a server only if none is running. The Ollama app starts one itself, which can take a
+# few seconds to answer: wait for it rather than start a second one.
+if (-not (Test-Ollama)) {
+    $listening = Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction SilentlyContinue
+    $app = Get-Process -Name "ollama*" -ErrorAction SilentlyContinue
+    if (-not ($listening -or $app)) {
+        Write-Host "Starting Ollama..."
+        Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden
+    } else {
+        Write-Host "Waiting for the Ollama server that is already starting..."
+    }
+    if (-not (Wait-Ollama)) { throw "Ollama doesn't answer on port 11434." }
 }
 
 Write-Host "Downloading $Model..."
 ollama pull $Model
 if ($LASTEXITCODE -ne 0) { throw "The download failed." }
+
+# The analysis may use another model on this computer (analysis = ... in llm.toml).
+if (-not $PSBoundParameters.ContainsKey("Model")) {
+    $Analysis = python -c "from llm import LLMConfig; c = LLMConfig.for_analysis(); print(c.model if c.api == 'ollama' and ('localhost' in c.url or '127.0.0.1' in c.url) else '')"
+    if ($Analysis -and $Analysis -ne $Model) {
+        Write-Host "Downloading $Analysis, for finding claims and promises after a game..."
+        ollama pull $Analysis
+        if ($LASTEXITCODE -ne 0) { throw "The download failed." }
+    }
+}
 
 Write-Host "Testing it..."
 $env:LIARS_LLM_MODEL = $Model

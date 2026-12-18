@@ -50,6 +50,18 @@ fi
 echo "Downloading $MODEL..."
 ollama pull "$MODEL"
 
+# The analysis may use another model on this computer (analysis = ... in llm.toml).
+if [ -z "${1:-}" ]; then
+    ANALYSIS="$(LIARS_LLM=local python -c '
+from llm import LLMConfig
+c = LLMConfig.for_analysis()
+print(c.model if c.api == "ollama" and ("localhost" in c.url or "127.0.0.1" in c.url) else "")')"
+    if [ -n "$ANALYSIS" ] && [ "$ANALYSIS" != "$MODEL" ]; then
+        echo "Downloading $ANALYSIS, for finding claims and promises after a game..."
+        ollama pull "$ANALYSIS"
+    fi
+fi
+
 echo "Testing it..."
 LIARS_LLM=local LIARS_LLM_MODEL="$MODEL" python -c '
 from llm import LLM
