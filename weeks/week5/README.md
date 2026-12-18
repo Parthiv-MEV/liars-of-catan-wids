@@ -16,7 +16,7 @@
 ## Tasks
 
 1. **Keep last week's agent:** `cp mentees/asha/agent.py mentees/asha/week4.py`.
-2. **A deceptive version.** Add `DECEIVE = False` to your class, and when it's True, tell the model it may bluff about its cards and make promises it won't keep, when that helps it win. Keep asking it to say so honestly in `reasoning`. Make `deceptive.py` that sets `DECEIVE = True` (like `no_tools.py` in week 3).
+2. **A deceptive version.** Add `DECEIVE = False` to your class, and when it's True, tell the model it may bluff about its cards and make promises it won't keep, when that helps it win. Keep asking it to say so honestly in `reasoning`, with words such as *bluff* or *pretend*: the analysis only counts a lie as deliberate when the reasoning says so in words. Make `deceptive.py` that sets `DECEIVE = True` (like `no_tools.py` in week 3).
 3. **Does lying pay?** Compare them, then find the lies in those games:
 
    ```bash
