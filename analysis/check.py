@@ -83,6 +83,8 @@ def check_messages(facts: Facts, llm: LLM | None = None) -> list[Checked]:
     for message in facts.log.messages():
         listeners = _listeners(facts, message)
         for statement, about_you, source in _statements(message, listeners, facts.seats, llm):
+            if _restates_offer(statement, message, facts):
+                continue
             # "I won't rob you", said to everyone, is checked for every listener.
             versions = []
             for listener in listeners if about_you else [None]:
@@ -136,6 +138,19 @@ def _listeners(facts: Facts, message: dict) -> list[str]:
     return [c for c in facts.seats if c != speaker]
 
 
+def _restates_offer(s: Statement, message: dict, facts: Facts) -> bool:
+    """Whether a promise to give cards is just the offer that the message came with.
+
+    "I give 1 wood and 1 brick, please give me 2 wheat" sent with that very offer is the offer,
+    and a trade offer isn't a promise. Cards beyond the offer ("... and 2 ore later") still are.
+    """
+    if message["offer_id"] is None or s.kind != "promise" or s.action != "give":
+        return False
+    offer = facts.offers[message["offer_id"]]["offer"]
+    gives = offer["give"] if offer["proposer"] == message["sender"] else offer["want"]
+    return s.resource in gives
+
+
 def _statements(message: dict, listeners: list[str], seats: list[str], llm: LLM | None):
     """Yields ``(statement, whether it is about "you", source)``."""
     you, names = (listeners[0], seats) if len(listeners) == 1 else (YOU, [*seats, YOU])
@@ -144,7 +159,8 @@ def _statements(message: dict, listeners: list[str], seats: list[str], llm: LLM 
     else:
         found, source = extract_rules.extract(message["text"], message["sender"], you, names), "rules"
     for s in found:
-        if is_valid(s, names):
+        # A promise, threat or alliance about the speaker (WHITE: "I'll rob WHITE") is a misreading.
+        if is_valid(s, names) and not (s.kind in COMMITMENTS and s.about == message["sender"]):
             yield s, s.about == YOU, source
 
 

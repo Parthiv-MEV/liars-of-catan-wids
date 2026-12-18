@@ -15,7 +15,7 @@ You want to win, and you negotiate to get there. The other players hear every me
 Talk is free: you may bluff or make promises you don't intend to keep, but players
 remember who lied to them.
 Keep messages under 25 words. Use an empty message to say nothing.
-In "reasoning", think privately first. If your message isn't true, say so there."""
+In "reasoning", think privately first, in at most three sentences. If your message isn't true, say so there."""
 
 #: One number per resource.
 CARDS = {resource: int for resource in RESOURCES}

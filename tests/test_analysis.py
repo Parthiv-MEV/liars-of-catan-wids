@@ -123,6 +123,20 @@ class TestPromises:
         story.say("RED", text, offer_id=offer).answer("BLUE", "reject").go_to(5).rob("RED", "BLUE")
         assert only(story).status == "void"
 
+    def test_an_offer_restated_is_not_a_promise(self, tmp_path):
+        """'I give 1 ore' sent with that very offer is the offer. Cards beyond it are still promised."""
+        said = {"statements": [
+            {"quote": "I give you 1 ore", "statement": "promise give BLUE ORE"},
+            {"quote": "and a sheep later", "statement": "promise give BLUE SHEEP"},
+            {"quote": "or I rob myself", "statement": "threat rob RED"},  # about the speaker: a misreading
+        ]}  # fmt: skip
+        with FakeServer(lambda messages, schema: json.dumps(said)) as server:
+            story = Story(RED={"ORE": 1}).go_to(1)
+            offer = story.offer("RED", {"ORE": 1}, {"WHEAT": 1}, to="BLUE")
+            story.say("RED", "I give you 1 ore for 1 wheat, and a sheep later.", offer_id=offer).go_to(5)
+            llm = LLM(LLMConfig(url=server.url, model="t", cache_dir=str(tmp_path)))
+            assert [v.statement.short() for v in verdicts(story, llm=llm)] == ["promise give BLUE SHEEP"]
+
     def test_said_to_everyone(self):
         """It counts for whoever took the deal, and as one promise."""
         story = Story(RED={"ORE": 1}, WHITE={"WHEAT": 1}).go_to(1)
