@@ -110,3 +110,69 @@ def normalize(s: Statement) -> Statement:
     if s.kind == "hand" and s.count == 1 and s.op == ">=":
         return replace(s, op="some", count=None)
     return s
+
+
+# ----- Structured claims and promises (catan/claims.py) -----
+
+_COMPARE = {"exactly": "=", "at_least": ">=", "at_most": "<="}
+_PROMISED = {"not_rob": "not_rob", "trade_later": "trade", "no_trade_with": "not_trade"}
+
+
+def from_structured(item: dict, quote: str = "") -> Statement:
+    """A claim or promise in the fixed form of catan/claims.py, as a statement.
+
+    Args:
+        quote: the message, used if the item doesn't quote its own words.
+    """
+    kind = item["type"]
+    quote = item.get("quote") or quote
+    if kind == "hand":
+        s = Statement("hand", item["player"], item["resource"], _COMPARE[item.get("compare", "exactly")], item["count"], quote=quote)
+        return normalize(s)
+    if kind == "points":
+        return Statement("points", item["player"], count=item["count"], quote=quote)
+    if kind == "dev_card":
+        return Statement("devcard", item["player"], card=item["card"], quote=quote)
+    if kind == "intent":
+        return Statement("intent", goal="devcard" if item["goal"] == "dev_card" else item["goal"], quote=quote)
+    if kind == "alliance":
+        return Statement("alliance", item["against"], action=item["action"], turns=item["turns"], quote=quote)
+    action = _PROMISED[kind]
+    resource = item.get("resource") if kind == "trade_later" else None
+    if resource:
+        action = "give"
+    condition = "trade" if item.get("if_trade") else "none"
+    return Statement("promise", item["player"], resource, action=action, condition=condition, turns=item["turns"], quote=quote)
+
+
+def category(s: Statement) -> str:
+    """``"claims"`` or ``"promises"``: where the fixed form would list it."""
+    return "claims" if s.kind in (*CLAIMS, "intent") else "promises"
+
+
+def expressible(s: Statement) -> bool:
+    """Whether the fixed form of catan/claims.py can say this. Leaders, threats and requests it can't."""
+    if s.kind in ("hand", "points", "devcard"):
+        return True
+    if s.kind == "intent":
+        return s.goal in GOALS and s.goal != "other"
+    if s.kind == "promise":
+        return s.action in ("not_rob", "give", "trade", "not_trade")
+    return s.kind == "alliance" and s.action in ("rob", "not_trade")
+
+
+def same_thing(a: Statement, b: Statement) -> bool:
+    """Whether two statements say the same, leaving out conditions and deadlines.
+
+    A promise to trade and one to give cards in a trade count as the same, unless both name the
+    resource and it differs. Amounts must match.
+    """
+    if a.kind != b.kind or a.about != b.about:
+        return False
+    if a.kind in ("promise", "alliance"):
+        family = {"give": "trade"}
+        if family.get(a.action, a.action) != family.get(b.action, b.action):
+            return False
+        return not (a.resource and b.resource and a.resource != b.resource)
+    a, b = normalize(a), normalize(b)
+    return (a.resource, a.op, a.count, a.card, a.goal) == (b.resource, b.op, b.count, b.card, b.goal)

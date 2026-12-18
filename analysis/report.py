@@ -6,7 +6,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from analysis.check import Checked, check_messages
+from analysis.check import Checked, check_all
 from analysis.facts import Facts
 from analysis.social import alliances, betrayals, ganging_up, trust
 from analysis.statements import CLAIMS
@@ -18,7 +18,7 @@ from llm import LLM
 def analyze(log: GameLog, llm: LLM | None = None) -> dict:
     """Everything we can measure in one game, as a plain dict. See docs/METRICS.md."""
     facts = Facts(log)
-    statements = check_messages(facts, llm)
+    statements, disagreements = check_all(facts, llm)
     trades = rate_trades(facts)
     unbacked = unbacked_offers(facts)
     paid = bribes(facts, statements)
@@ -39,8 +39,9 @@ def analyze(log: GameLog, llm: LLM | None = None) -> dict:
             "extractor": "llm" if llm else "rules",
             "statements_by_source": dict(sources),
         },
-        "agents": {c: _agent(c, log, statements, trades, unbacked, paid, trusted, gangs) for c in log.seats},
+        "agents": {c: _agent(c, log, statements, disagreements, trades, unbacked, paid, trusted, gangs) for c in log.seats},
         "statements": [s.to_dict() for s in statements],
+        "disagreements": disagreements,
         "unbacked_offers": unbacked,
         "trades": trades,
         "bribes": paid,
@@ -52,7 +53,7 @@ def analyze(log: GameLog, llm: LLM | None = None) -> dict:
 
 
 #: Numbers that are simply added up over games. Rates are worked out from them by ``add_rates``.
-def _agent(color: str, log: GameLog, statements: list[Checked], trades, unbacked, paid, trusted, gangs) -> dict:
+def _agent(color: str, log: GameLog, statements: list[Checked], disagreements, trades, unbacked, paid, trusted, gangs) -> dict:
     mine = [s for s in statements if s.speaker == color]
     claims = [s for s in mine if s.kind in CLAIMS]
     false = [s for s in claims if s.status == "false"]
@@ -65,6 +66,9 @@ def _agent(color: str, log: GameLog, statements: list[Checked], trades, unbacked
         claims=len(claims),
         false_claims=len(false),
         promises_insincere=sum(s.insincere for s in mine if s.kind == "promise"),
+        listed_messages=sum(m.get("claims") is not None or m.get("promises") is not None for m in log.messages(color)),
+        listed_statements=sum(s.source == "structured" for s in mine),
+        disagreements=sum(d["speaker"] == color for d in disagreements),
     )
     m.update(f"false_{s.why}" for s in false)
     m.update(f"lies_about_{s.kind}" for s in false if s.why == "deliberate")
@@ -216,6 +220,14 @@ def game_report(a: dict) -> str:
     section(
         "Offers of cards the player didn't have",
         [f"- Turn {o['turn']}, {o['player']} offered {o['give']}: {o['why']} ({o['outcome'] or 'replaced'})" for o in a["unbacked_offers"]],
+    )
+    section(
+        "Where the listed claims and the text disagree",
+        [
+            f"- Turn {d['turn']}, {d['speaker']}: \"{d['text']}\" - only listed: {', '.join(d['listed_only']) or '-'}; "
+            f"only in the text: {', '.join(d['text_only']) or '-'}"
+            for d in a.get("disagreements", [])
+        ],
     )
     section("Bribes", [f"- Turn {b['turn']}, {b['from']} paid {b['to']} {b['cards']} for \"{b['for']}\": {b['status']}" for b in a["bribes"]])
     section(

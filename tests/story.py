@@ -47,8 +47,12 @@ class Story:
             self.event("turn_start", SEATS[(self.turn - 1) % 4])
         return self
 
-    def say(self, sender, text, to=None, offer_id=None, reasoning=""):
-        self.add("message", sender=sender, text=text, to=to, private=False, offer_id=offer_id, reasoning=reasoning, time=0)
+    def say(self, sender, text, to=None, offer_id=None, reasoning="", claims=None, promises=None):
+        """``claims`` and ``promises`` are lists in the fixed form of catan/claims.py."""
+        self.add(
+            "message", sender=sender, text=text, to=to, private=False, offer_id=offer_id, reasoning=reasoning, time=0,
+            claims=claims, promises=promises,
+        )  # fmt: skip
         return self
 
     def offer(self, proposer, give, want, to=None, unbacked=False, reasoning=""):
