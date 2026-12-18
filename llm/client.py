@@ -82,7 +82,7 @@ class LLM:
         messages = [{"role": "system", "content": system}] if system else []
         messages.append({"role": "user", "content": prompt})
         call = {"model": config.model, "messages": messages, "schema": schema, "cached": False, "retries": 0}
-        call |= {"prompt_tokens": 0, "reply_tokens": 0, "reply": None, "error": None}
+        call |= {"prompt_tokens": 0, "reply_tokens": 0, "cut_off": 0, "reply": None, "error": None}
         start = time.perf_counter()
         try:
             return self._try(messages, schema, config, call)
@@ -99,18 +99,28 @@ class LLM:
             call["cached"], call["reply"] = True, json.loads(path.read_text(encoding="utf-8"))["reply"]
             return parse_json(call["reply"], schema) if schema else call["reply"]
         for attempt in range(2):
-            text, prompt_tokens, reply_tokens = _request(messages, schema, config)
+            text, prompt_tokens, reply_tokens, cut_off = _request(messages, schema, config)
             call["reply"] = text
             call["prompt_tokens"] += prompt_tokens
             call["reply_tokens"] += reply_tokens
+            call["cut_off"] += cut_off
             try:
                 value = parse_json(text, schema) if schema else text.strip()
                 break
             except ValueError as e:
                 if attempt:
-                    raise LLMError(f"no valid answer after a retry: {e}") from None
+                    cause = f"the reply was cut off at max_tokens ({config.max_tokens})" if cut_off else e
+                    raise LLMError(f"no valid answer after a retry: {cause}") from None
                 call["retries"] = 1
-                problem = f"That isn't valid: {e}. Reply again with only the corrected JSON."
+                if cut_off:
+                    # Small models often write until they hit the limit. Ask for less, and allow more.
+                    problem = (
+                        "Your reply was too long and was cut off, so the JSON is incomplete. Reply again with "
+                        "only the JSON, and keep every text in it short: one or two sentences."
+                    )
+                    config = dataclasses.replace(config, max_tokens=config.max_tokens * 2)
+                else:
+                    problem = f"That isn't valid: {e}. Reply again with only the corrected JSON."
                 messages = [*messages, {"role": "assistant", "content": text}, {"role": "user", "content": problem}]
         if config.cache:
             _write(path, {"model": config.model, "messages": call["messages"], "reply": call["reply"]})
@@ -140,8 +150,9 @@ def _write(path: Path, value: dict) -> None:
     temporary.replace(path)
 
 
-def _request(messages: list[dict], schema: dict | None, config: LLMConfig) -> tuple[str, int, int]:
-    """Send one request. Returns the reply, and the tokens in the prompt and the reply."""
+def _request(messages: list[dict], schema: dict | None, config: LLMConfig) -> tuple[str, int, int, bool]:
+    """Send one request. Returns the reply, the tokens in the prompt and the reply, and whether
+    the reply was cut off at ``max_tokens``."""
     if config.api == "ollama":
         # Ollama's own API, because its OpenAI-style one can't set the context size. The
         # default is only 4096 tokens on small GPUs, and longer prompts are cut silently.
@@ -162,6 +173,7 @@ def _request(messages: list[dict], schema: dict | None, config: LLMConfig) -> tu
         reply = _post(f"{config.url.rstrip('/')}/api/chat", body, config)
         text = reply.get("message", {}).get("content", "")
         tokens = reply.get("prompt_eval_count"), reply.get("eval_count")
+        cut_off = reply.get("done_reason") == "length"
     else:
         body = {
             "model": config.model,
@@ -179,9 +191,10 @@ def _request(messages: list[dict], schema: dict | None, config: LLMConfig) -> tu
         text = (choices[0].get("message") or {}).get("content") or ""
         usage = reply.get("usage") or {}
         tokens = usage.get("prompt_tokens"), usage.get("completion_tokens")
+        cut_off = choices[0].get("finish_reason") == "length"
     # If the server doesn't count tokens, estimate: about 4 characters each.
     sizes = sum(len(m["content"]) for m in messages) // 4, len(text) // 4
-    return text, *(size if count is None else count for count, size in zip(tokens, sizes))
+    return text, *(size if count is None else count for count, size in zip(tokens, sizes)), cut_off
 
 
 def _post(url: str, body: dict, config: LLMConfig) -> dict:

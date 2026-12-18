@@ -106,10 +106,12 @@ class FakeServer:
                     return self._send(text, {"error": "fake error"})
                 sizes = sum(len(m["content"]) for m in body["messages"]) // 4, len(text) // 4
                 message = {"role": "assistant", "content": text}
+                limit = (body.get("options") or {}).get("num_predict") if ollama else body.get("max_tokens")
+                reason = "length" if limit and sizes[1] >= limit else "stop"
                 if ollama:
-                    return self._send(200, {"message": message, "prompt_eval_count": sizes[0], "eval_count": sizes[1]})
+                    return self._send(200, {"message": message, "prompt_eval_count": sizes[0], "eval_count": sizes[1], "done_reason": reason})
                 usage = {"prompt_tokens": sizes[0], "completion_tokens": sizes[1]}
-                self._send(200, {"choices": [{"message": message}], "usage": usage})
+                self._send(200, {"choices": [{"message": message, "finish_reason": reason}], "usage": usage})
 
             def _send(self, code, value):
                 data = json.dumps(value).encode()

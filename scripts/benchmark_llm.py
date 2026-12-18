@@ -131,6 +131,7 @@ def summarize(games: list[dict]) -> dict:
         "valid_json_first_try": len(first_try) / len(answered) if answered else 0,
         "valid_json_after_retry": len(valid) / len(answered) if answered else 0,
         "unanswered": len(calls) - len(answered),
+        "cut_off": sum(1 for c in calls if c.get("cut_off")) / len(calls),
         "seconds_median": median(seconds),
         "seconds_95": seconds[min(len(seconds) - 1, int(len(seconds) * 0.95))],
     }
@@ -235,6 +236,8 @@ def main(argv=None):
             if ours and not args.keep:
                 try:
                     if name in installed(base.url):
+                        # Unload it first: a deleted file that the runner still has open keeps its disk space.
+                        ollama(base.url, "/api/generate", {"model": name, "keep_alive": 0})
                         ollama(base.url, "/api/delete", {"model": name}, method="DELETE")
                         print("  removed from disk")
                 except (urllib.error.URLError, OSError) as e:

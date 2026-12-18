@@ -79,6 +79,16 @@ class TestBothBackends:
                 llm.ask("Deal?", FIELDS)
         assert llm.usage["failures"] == 1 and llm.take_log()[0]["error"]
 
+    def test_a_reply_that_was_cut_off_is_retried_with_more_room(self, make, api):
+        rambling = '{"accept": true, "message": "' + "blah " * 100
+        with FakeServer(replies(rambling, GOOD)) as server:
+            llm = make(server, api, max_tokens=50)
+            assert llm.ask("Deal?", FIELDS)["accept"] is True
+        retry = server.requests[1]
+        assert "cut off" in retry["messages"][-1]["content"]
+        assert (retry["options"]["num_predict"] if api == "ollama" else retry["max_tokens"]) == 100
+        assert llm.take_log()[0]["cut_off"] == 1
+
     def test_plain_text(self, make, api):
         with FakeServer(replies(" Hello! ")) as server:
             assert make(server, api).chat("Say hello") == "Hello!"
