@@ -10,6 +10,10 @@ games than with two separate evaluations.
 
 Ranges are 95% confidence intervals of A minus B. If a range doesn't include 0, the
 difference is unlikely to be luck. Results go to results/.
+
+With an LLM agent the default is 5 boards: 40 games for two LLM agents, about 1 h 45 min with
+qwen3.5:4b on an 8 GB laptop GPU. Fewer boards can't show anything: with 2, the range of victory
+points is about 22 points wide. docs/EVALUATION.md has the numbers.
 """
 
 from __future__ import annotations
@@ -25,6 +29,9 @@ from tools.common import add_game_options, read_config, run
 from tools.evaluate import OPPONENTS, evaluation_jobs
 from tools.runner import default_workers, run_games, show_progress
 from tools.stats import mean_interval
+
+#: Boards by default with an LLM agent. Each costs 8 games, and the range needs a few to be useful.
+LLM_BOARDS = 5
 
 #: What is compared: name, how to read it from one game, and how to show it.
 MEASURES = (
@@ -116,7 +123,7 @@ def main(argv=None):
     parser.add_argument("a", help="agent A")
     parser.add_argument("b", help="agent B")
     parser.add_argument("--opponents", nargs="+", default=OPPONENTS, metavar="PLAYER", help="2 or 3 (default: trader trader trader)")
-    parser.add_argument("--boards", type=int, help="each is played from every seat (default: 25, or 2 with an LLM)")
+    parser.add_argument("--boards", type=int, help="each is played from every seat (default: 25, or 5 with an LLM)")
     parser.add_argument("--jobs", type=int, help="games at the same time (default: one per CPU core, or 1 with an LLM)")
     parser.add_argument("--game-limit", type=float, help="stop a game after this many seconds (default: 600, or 7200 with an LLM)")
     parser.add_argument("--out", type=Path, help="folder for the results")
@@ -128,7 +135,7 @@ def main(argv=None):
     if names[0] == names[1]:
         names = [f"{names[0]} (A)", f"{names[1]} (B)"]
     uses_llm = any(load_player(p).uses_llm for p in {args.a, args.b, *args.opponents})
-    boards = args.boards or (2 if uses_llm else 25)
+    boards = args.boards or (LLM_BOARDS if uses_llm else 25)
     folder = args.out or Path("results") / f"{time.strftime('%Y%m%d-%H%M%S')}-compare"
 
     config = read_config(args)

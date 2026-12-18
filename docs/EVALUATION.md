@@ -35,6 +35,41 @@ That was `trader` against `F` on 25 boards. They win equally often, but `trader`
 - The range assumes that games are independent. The four games on one board aren't quite, so treat it as a rough guide.
 - **Errors** are decisions that a bot had to make, because the agent crashed, was too slow or answered something illegal. Aim for zero.
 
+## With an LLM agent
+
+Everything takes much longer, so plan your runs. Measured on 18 December 2026 on an RTX 4070 Laptop GPU (8 GB):
+
+| Run | `qwen3.5:4b` | `qwen3.5:9b` |
+|---|---|---|
+| One game: your LLM agent against three traders | 3 min | 6.5 min |
+| One game: four LLM agents | 7–9 min | 11 min |
+| `tools.evaluate` (default: 2 boards, 8 games) | 20 min | 50 min |
+| `tools.compare` of two LLM agents (default: 5 boards, 40 games) | 1 h 45 min | 4 h 20 min |
+| The same with `--boards 10` | 3 h 30 min | 9 h |
+| `--llm-analysis`, with `qwen3.5:9b` | about 1.5 s per message, e.g. 3 min for a game of four LLM agents (133 messages) | |
+
+A slower GPU, or a model that doesn't fit entirely on it (`ollama ps` shows less than 100% GPU), can be several times slower.
+
+**What a comparison can show.** The 95% range shrinks with the number of boards. These widths are estimated from the `trader` against `F` comparison above, because LLM agents haven't been compared often enough yet:
+
+| Boards | Games for two LLM agents | Victory points: A minus B is known to about | Trade value: to about |
+|---|---|---|---|
+| 2 | 16 | ±11 (useless) | ±2.8 |
+| 5 (default with an LLM) | 40 | ±1.5 | ±0.4 |
+| 10 | 80 | ±0.9 | ±0.2 |
+| 25 (default without) | 200 | ±0.5 | ±0.13 |
+
+So, with an LLM agent:
+
+- **While you develop, play single games** (`python -m tools.play ... --log logs/try.jsonl`) and read the replay. Three minutes tells you more about a prompt than any number.
+- **Before you keep a change, run `tools.compare`** with its default of 5 boards, while you do something else. It only shows large effects: a whole victory point, or a clear change in trade value. If it says *can't tell*, the change is small, not necessarily useless.
+- **For a decision that matters**, such as which version to submit, use `--boards 10` and run it overnight.
+- **`tools.evaluate` with an LLM** (8 games) is a check for errors, calls and cost, not a measure of strength: its win rate is uncertain by about ±30 points.
+- **Twin games share the LLM cache** until the two agents first decide differently. Comparing two versions with the same prompts, which differ late in a game, costs less than the table says.
+- **Time limits** are 120 s per decision and 2 hours per game. A model call usually takes 4–5 s, and 10–15 s for the slowest 5%, so an agent only runs out of time if it makes many calls for one decision or something hangs.
+- **Lie and promise rates** come from the analysis model (`analysis` in `llm.toml`). They are rough: it finds about two thirds of the statements in messages it wasn't tuned on (see [METRICS.md](METRICS.md#how-good-is-the-extraction)). Compare them only between runs with the same analysis model, and quote it.
+- **Four LLM agents at one table** answer offers at the same time, but Ollama answers one request at a time by default. `OLLAMA_NUM_PARALLEL=4` for the Ollama server lets it answer them together, if the GPU has room. This wasn't measured here.
+
 ## Tournament
 
 Every group of four agents shares a table (`--tables N` plays only some of them, chosen evenly). Agents are ranked by **TrueSkill**: the winner is first, and the others are ordered by victory points. The score is the estimated skill minus three times its uncertainty. TrueSkill depends slightly on the order of the games, so we average 20 random orders. Filler bots aren't rated if a table has more than one.
