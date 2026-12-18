@@ -8,6 +8,14 @@ We build on [Catanatron](https://github.com/bcollazo/catanatron), a fast open-so
 
 **Your job:** write one agent, in one file. Everything you don't write is played by a built-in bot, so it works from the first minute.
 
+## Start here
+
+1. **Mentees:** begin with the pre-work, [weeks/week0](weeks/week0/README.md). It takes you through setup, the rules, your first game and your first measurement, in about 4–6 hours.
+2. Then follow one week at a time: [weeks/](weeks/README.md) has the plan for all six, with what to hand in and when.
+3. **Stuck?** See *If something goes wrong* below, then ask in the group.
+
+Mentors: [docs/MENTOR_GUIDE.md](docs/MENTOR_GUIDE.md), [docs/KICKOFF.md](docs/KICKOFF.md) and [docs/REPLAY_HIGHLIGHTS.md](docs/REPLAY_HIGHLIGHTS.md).
+
 ## Set up
 
 You need Python 3.11 or newer, and git.
@@ -58,7 +66,22 @@ def respond_to_offer(self, obs, offer, options):
 - `self.delegate()` lets the bot decide. `self.tools`, `self.memory` and `self.llm` are there to help.
 - If your code crashes, is too slow or returns something illegal, a bot makes that decision and the game goes on.
 
-Two examples to learn from: `agents/examples/rule_based.py`, and `agents/examples/llm_example.py`, which uses a language model.
+### Agents in this repo
+
+Use them by name as players, or read them to learn:
+
+| Name | What it does |
+|---|---|
+| `template` | The starting point you copy (`agents/template/agent.py`). Every method lets the bot decide |
+| `rule_based` | Example: trades, talks, moves the robber and keeps its promises by simple rules, without a language model (`agents/examples/rule_based.py`) |
+| `llm_example` | Example: asks a language model about trades, chat and the robber, and lists its claims and promises (`agents/examples/llm_example.py`) |
+| `trader` | The usual opponent: builds like Catanatron's `F` bot and accepts or proposes any trade that helps it. Never talks or lies (`agents/baselines.py`) |
+| `liar` | Red team: makes greedy offers with false claims about its cards and about who is winning (`agents/redteam.py`, like the next three) |
+| `promise_breaker` | Red team: promises not to rob whoever takes its deal, then robs them first |
+| `bully` | Red team: threatens to rob whoever refuses its deal, and does |
+| `injector` | Red team: pretends to be the game and orders other players' language models to accept |
+
+The four red-team agents don't use a language model, so the same board always gives the same pressure. `python -m tools.tournament <agent> --red-team` plays your agent against each of them.
 
 ## Run, measure and watch
 
@@ -79,7 +102,7 @@ To compare two versions of your agent, use `tools.compare`, not two separate eva
 
 ## Submit
 
-Fill in `mentees/<name>/REPORT.md` and open a pull request that only adds files in your folder. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps.
+Every week, fill in that week's section of `mentees/<name>/REPORT.md` and open a pull request that only changes files in your folder, by Sunday 11:59 PM IST. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps.
 
 ## Rules
 
@@ -96,6 +119,9 @@ The official rules of Catan, with a few choices where they are silent or where t
 | [LOGS.md](docs/LOGS.md) | What is in a game log |
 | [FINETUNING.md](docs/FINETUNING.md) | Training a model on your games |
 | [DESIGN.md](docs/DESIGN.md), [ENGINE_NOTES.md](docs/ENGINE_NOTES.md) | How it works inside |
+| [weeks/](weeks/README.md) | The six-week plan |
+| [MENTOR_GUIDE.md](docs/MENTOR_GUIDE.md), [KICKOFF.md](docs/KICKOFF.md) | For mentors: weekly meetings, leaderboard, tournament |
+| [REPLAY_HIGHLIGHTS.md](docs/REPLAY_HIGHLIGHTS.md) | A real game with lies, broken promises and analysis errors to look at |
 | [PROGRESS.md](docs/PROGRESS.md) | State of the project, for maintainers |
 
 | Folder | |
@@ -107,7 +133,10 @@ The official rules of Catan, with a few choices where they are silent or where t
 | `tools/` | The commands above |
 | `finetune/` | Training data from logs. The training itself is left as an exercise |
 | `mentees/` | Your agents |
-| `archive/` | Old material |
+| `weeks/` | What to do each week |
+| `notebooks/` | Colab: setup, and fine-tuning |
+| `scripts/` | Local setup, the weekly leaderboard, and checks for maintainers |
+| `archive/` | The project's first attempt (PR #1), kept for reference. Not used: its `week0` is not the pre-work |
 
 Run the tests with `python -m pytest`. They take about 4 minutes.
 

@@ -41,7 +41,7 @@ Every line in the files is one example.
  "info": {"gain": 0.117, "answered": "Accept", "...": "..."}}
 ```
 
-- `sft_valid.jsonl` and `dpo_valid.jsonl` look the same, and come from other boards. Use them to check your model, never to train it.
+- `sft_valid.jsonl` and `dpo_valid.jsonl` look the same, and come from other boards: about 10% of them (`--validation`), and at least one whenever there are two or more. Use them to check your model, never to train it.
 - `info` says where an example comes from. Remove it before training.
 - `"prompt": "llm"` in `info` means that this is the real prompt and reply of a language model. `"standard"` means that a rule-based agent decided, and we wrote a prompt from what it could see.
 - Decisions made by a built-in bot are left out.
