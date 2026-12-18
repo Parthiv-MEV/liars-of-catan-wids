@@ -1,6 +1,7 @@
 """The LLM client and the LLM example, tested against the pretend server."""
 
 import json
+import random
 import threading
 import time
 
@@ -10,7 +11,7 @@ from agents import Agent, load_player
 from catan import GameConfig, Player, play_game
 from catan.log import GameLog, LogWriter
 from llm import LLM, LLMConfig, LLMError
-from llm.fake import FakeServer
+from llm.fake import FakeServer, example
 from llm.schema import parse_json, to_schema
 
 FIELDS = {"accept": bool, "message": str}
@@ -247,6 +248,32 @@ class TestExampleAgent:
         assert all(decisions[c["decision_seq"]]["method"] == c["method"] for c in calls)
         assert {c["method"] for c in calls} <= {"choose_action", "respond_to_offer", "talk", "choose_robber"}
         assert log.messages("RED")
+
+    def test_lists_keep_only_what_the_message_quotes(self, make, tmp_path):
+        """The model's claims and promises come in the same reply as the message."""
+
+        def reply(messages, schema):
+            value = example(schema, random.Random(len(messages[-1]["content"])))
+            if "claims" in value:
+                value |= {
+                    "message": "I have no ore, honestly.",
+                    "claims": [
+                        {"quote": "I have NO ore", "type": "hand", "player": "RED", "resource": "ORE", "count": 0},
+                        {"quote": "I hold 3 wheat", "type": "hand", "player": "RED", "resource": "WHEAT", "count": 3},
+                    ],
+                    "promises": [{"quote": "honestly", "type": "not_rob", "player": "RED", "turns": 4}],
+                }
+            return json.dumps(value)
+
+        path = tmp_path / "game.jsonl"
+        with FakeServer(reply) as server:
+            play_game(table(make, server), seed=1, config=GameConfig(max_turns=20), listeners=[LogWriter(path)])
+        log = GameLog.load(path)
+        said = log.messages("RED")
+        assert said and all(m["text"] == "I have no ore, honestly." for m in said)
+        hand = {"quote": "I have NO ore", "type": "hand", "player": "RED", "resource": "ORE", "count": 0, "compare": "exactly"}
+        assert all(m["claims"] == [hand] and m["promises"] == [] for m in said)
+        assert not [e for e in log.of("error") if e["player"] == "RED"]
 
     def test_prompts_contain_nothing_hidden(self, make):
         """The prompt is built from the observation, so it only names our own cards."""
