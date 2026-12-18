@@ -17,7 +17,17 @@ from llm.schema import parse_json, to_schema
 
 
 class LLMError(RuntimeError):
-    """The model couldn't be reached, took too long, or didn't give a valid answer."""
+    """The model couldn't be reached, took too long, or didn't give a valid answer.
+
+    Attributes:
+        status: the HTTP status the server answered with, if it answered with an error.
+    """
+
+    status: int | None = None
+
+
+#: OpenAI-compatible servers (address and model) that refused a JSON schema in ``response_format``.
+_NO_JSON_SCHEMA: set[tuple[str, str]] = set()
 
 
 class LLM:
@@ -181,12 +191,24 @@ def _request(messages: list[dict], schema: dict | None, config: LLMConfig) -> tu
             "temperature": config.temperature,
             "max_tokens": config.max_tokens,
         }
-        if schema:
-            body["response_format"] = {
-                "type": "json_schema",
-                "json_schema": {"name": "reply", "schema": schema, "strict": True},
-            }
-        reply = _post(f"{config.url.rstrip('/')}/chat/completions", body, config)
+        url, server = f"{config.url.rstrip('/')}/chat/completions", (config.url, config.model)
+
+        def send(enforce: bool) -> dict:
+            if schema and enforce:
+                json_schema = {"name": "reply", "schema": schema, "strict": True}
+                return _post(url, body | {"response_format": {"type": "json_schema", "json_schema": json_schema}}, config)
+            return _post(url, body | {"messages": _with_schema(messages, schema)} if schema else body, config)
+
+        if schema and server not in _NO_JSON_SCHEMA:
+            try:
+                reply = send(True)
+            except LLMError as e:
+                if e.status != 400:
+                    raise
+                reply = send(False)  # some servers refuse a schema: describe it instead
+                _NO_JSON_SCHEMA.add(server)
+        else:
+            reply = send(False)
         choices = reply.get("choices") or [{}]
         text = (choices[0].get("message") or {}).get("content") or ""
         usage = reply.get("usage") or {}
@@ -195,6 +217,14 @@ def _request(messages: list[dict], schema: dict | None, config: LLMConfig) -> tu
     # If the server doesn't count tokens, estimate: about 4 characters each.
     sizes = sum(len(m["content"]) for m in messages) // 4, len(text) // 4
     return text, *(size if count is None else count for count, size in zip(tokens, sizes)), cut_off
+
+
+def _with_schema(messages: list[dict], schema: dict) -> list[dict]:
+    """For servers that can't enforce a schema: describe it in the system message instead."""
+    rule = f"Reply with only a JSON object that fits this JSON schema, and nothing else:\n{json.dumps(schema)}"
+    if messages and messages[0]["role"] == "system":
+        return [{"role": "system", "content": f"{messages[0]['content']}\n\n{rule}"}, *messages[1:]]
+    return [{"role": "system", "content": rule}, *messages]
 
 
 def _post(url: str, body: dict, config: LLMConfig) -> dict:
@@ -211,7 +241,9 @@ def _post(url: str, body: dict, config: LLMConfig) -> dict:
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors="replace")[:300]
         hint = f". Is the model installed? Try: ollama pull {config.model}" if e.code == 404 and config.api == "ollama" else ""
-        raise LLMError(f"the model server answered {e.code}: {detail}{hint}") from None
+        error = LLMError(f"the model server answered {e.code}: {detail}{hint}")
+        error.status = e.code
+        raise error from None
     except TimeoutError:
         raise LLMError(f"the model gave no answer within {config.timeout:g} seconds") from None
     except urllib.error.URLError as e:

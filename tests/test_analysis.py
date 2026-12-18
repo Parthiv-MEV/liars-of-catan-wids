@@ -284,6 +284,22 @@ class TestExtraction:
             item = only(story, llm=self.llm(server, tmp_path))
         assert item.status == "false" and item.source == "llm"
 
+    def test_with_an_openai_compatible_api(self, tmp_path, monkeypatch):
+        reply = {"statements": [{"quote": "won't rob you", "statement": "promise not_rob BLUE if trade"}]}
+        with FakeServer(lambda messages, schema: json.dumps(reply)) as server:
+            path = tmp_path / "llm.toml"
+            path.write_text(f'backend = "local"\nanalysis = "api"\n[local]\nmodel = "small"\n'
+                            f'[api]\napi = "openai"\nurl = "{server.url}/v1"\nmodel = "big"\nkey_env = "TEST_KEY"\n')
+            monkeypatch.setenv("TEST_KEY", "secret")
+            for name in ("LIARS_LLM_ANALYSIS", "LIARS_LLM_ANALYSIS_URL", "LIARS_LLM_ANALYSIS_MODEL"):
+                monkeypatch.delenv(name, raising=False)
+            llm = LLM(LLMConfig.for_analysis(path), cache=False)
+            found, source = extract_llm.extract("Take it and I won't rob you.", "RED", "BLUE", ["RED", "BLUE"], llm)
+        assert source == "llm" and [s.short() for s in found] == ["promise not_rob BLUE if trade"]
+        (request,) = server.requests
+        assert request["_path"] == "/v1/chat/completions" and request["model"] == "big"
+        assert request["_headers"]["Authorization"] == "Bearer secret"
+
     def test_patterns_step_in_if_the_model_fails(self, tmp_path):
         with FakeServer(lambda messages, schema: "garbage") as server:
             story = Story(RED={"ORE": 1}).go_to(1).say("RED", "I have no ore.")

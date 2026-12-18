@@ -94,6 +94,31 @@ class TestBothBackends:
             assert make(server, api).chat("Say hello") == "Hello!"
 
 
+def test_servers_that_refuse_a_schema_get_it_described(make):
+    """Some OpenAI-compatible servers answer 400 to a JSON schema in response_format."""
+
+    def server_without_schemas(messages, schema):
+        return 400 if schema else GOOD
+
+    with FakeServer(server_without_schemas) as server:
+        llm = make(server, "openai", cache=False, url=server.url + "/no-schema/v1")
+        assert llm.ask("Deal?", FIELDS, system="Be nice.") == {"accept": True, "message": "ok"}
+        assert llm.ask("Deal again?", FIELDS) == {"accept": True, "message": "ok"}
+    first, described, second = server.requests
+    assert "response_format" in first and "response_format" not in described and "response_format" not in second
+    assert described["messages"][0]["content"].startswith("Be nice.") and '"accept"' in described["messages"][0]["content"]
+    assert '"accept"' in second["messages"][0]["content"]  # remembered
+
+
+def test_a_400_for_another_reason_still_fails(make):
+    with FakeServer(replies(400, 400, GOOD)) as server:
+        llm = make(server, "openai", cache=False, url=server.url + "/bad/v1")
+        with pytest.raises(LLMError, match="400"):
+            llm.ask("Deal?", FIELDS)
+        llm.ask("Deal?", FIELDS)
+    assert "response_format" in server.requests[2]  # the server wasn't marked as refusing schemas
+
+
 def test_requests_look_right(make):
     with FakeServer(replies(GOOD, GOOD)) as server:
         make(server, context=6000, temperature=0.2).ask("Deal?", FIELDS)
