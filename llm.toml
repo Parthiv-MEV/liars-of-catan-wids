@@ -1,0 +1,50 @@
+# Which language model the agents use. docs/LLM.md explains every option.
+#
+# Switch backends by changing this one line, or for one run:
+#     LIARS_LLM=colab python -m tools.play ...
+backend = "local"
+
+# Which backend finds claims and promises in the chat after a game (--llm-analysis, and
+# `python -m analysis --llm`). Leave it out to use the same model as the agents. It can be a
+# larger, slower model, or a paid API: it reads each message once, after the game.
+# For one run: LIARS_LLM_ANALYSIS=api python -m analysis --llm ...
+# Keep it the same for everyone whose lie rates are compared.
+analysis = "local_analysis"
+
+[defaults]
+temperature = 0.7
+max_tokens = 400      # longest reply
+timeout = 60          # seconds per request
+think = false         # thinking models: think before answering? Much slower
+context = 8192        # tokens the model can read at once (Ollama only)
+cache = true          # reuse the answer to an identical prompt
+cache_dir = ".llm_cache"
+
+# Ollama on this computer. Also right inside the Colab notebook, where everything
+# runs on the same machine.
+[local]
+api = "ollama"
+url = "http://localhost:11434"
+model = "qwen3.5:4b"   # fast, fits 6 GB GPUs. qwen3.5:9b plays a little better on 8 GB: docs/LLM_CHOICE.md
+
+# Ollama on another machine, e.g. Colab behind a tunnel. Put its address here, or in LIARS_LLM_URL.
+[colab]
+api = "ollama"
+url = ""
+model = "qwen3.5:9b"   # see docs/LLM_CHOICE.md
+
+# Any service with an OpenAI-compatible API. The key comes from an environment variable,
+# never from this file.
+[api]
+api = "openai"
+url = "https://api.example.com/v1"
+model = ""
+key_env = "LIARS_LLM_KEY"
+
+# The model for the analysis: the best at finding claims of those measured (docs/LLM_CHOICE.md).
+# On a GPU with less than 8 GB part of it runs on the CPU, which is slower but fine for the analysis.
+[local_analysis]
+api = "ollama"
+url = "http://localhost:11434"
+model = "qwen3.5:9b"
+timeout = 120

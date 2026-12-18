@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Generated output
+logs/
+results/
+replays/
+*.jsonl
+*.jsonl.gz
+*.analysis.json
+!analysis/data/*.jsonl
+!llm/data/*.jsonl
+!docs/highlights/*.jsonl.gz
+!docs/highlights/*.analysis.json
+
+# LLM cache and model files
+.llm_cache/
+*.gguf
+*.safetensors
+checkpoints/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+ollama.log

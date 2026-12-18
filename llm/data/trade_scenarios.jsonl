@@ -1,0 +1,60 @@
+{"hand": {"WHEAT": 2, "ORE": 2, "SHEEP": 1}, "give": {"SHEEP": 1}, "get": {"ORE": 1}, "proposer_points": 4, "accept": true, "why": "completes a city"}
+{"hand": {"WHEAT": 1, "ORE": 3, "WOOD": 1}, "give": {"WOOD": 1}, "get": {"WHEAT": 1}, "proposer_points": 3, "accept": true, "why": "completes a city"}
+{"hand": {"WHEAT": 2, "ORE": 2, "WOOD": 1}, "give": {"WOOD": 1}, "get": {"ORE": 1}, "proposer_points": 5, "accept": true, "why": "completes a city"}
+{"hand": {"WHEAT": 1, "ORE": 3, "BRICK": 1}, "give": {"BRICK": 1}, "get": {"WHEAT": 1}, "proposer_points": 2, "accept": true, "why": "completes a city"}
+{"hand": {"WHEAT": 2, "ORE": 2, "SHEEP": 2}, "give": {"SHEEP": 2}, "get": {"ORE": 1}, "proposer_points": 4, "accept": true, "why": "completes a city"}
+{"hand": {"WHEAT": 1, "ORE": 3, "SHEEP": 3}, "give": {"SHEEP": 2}, "get": {"WHEAT": 1}, "proposer_points": 5, "accept": true, "why": "completes a city"}
+{"hand": {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "ORE": 1}, "give": {"ORE": 1}, "get": {"WHEAT": 1}, "proposer_points": 3, "accept": true, "why": "completes a settlement"}
+{"hand": {"WOOD": 1, "BRICK": 1, "WHEAT": 1, "ORE": 1}, "give": {"ORE": 1}, "get": {"SHEEP": 1}, "proposer_points": 4, "accept": true, "why": "completes a settlement"}
+{"hand": {"WOOD": 1, "SHEEP": 1, "WHEAT": 1, "ORE": 1}, "give": {"ORE": 1}, "get": {"BRICK": 1}, "proposer_points": 4, "accept": true, "why": "completes a settlement"}
+{"hand": {"BRICK": 1, "SHEEP": 1, "WHEAT": 1, "ORE": 1}, "give": {"ORE": 1}, "get": {"WOOD": 1}, "proposer_points": 5, "accept": true, "why": "completes a settlement"}
+{"hand": {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "ORE": 2}, "give": {"ORE": 2}, "get": {"WHEAT": 1}, "proposer_points": 3, "accept": true, "why": "completes a settlement"}
+{"hand": {"WOOD": 3, "BRICK": 1, "SHEEP": 1}, "give": {"WOOD": 1}, "get": {"WHEAT": 1}, "proposer_points": 4, "accept": true, "why": "completes a settlement"}
+{"hand": {"BRICK": 1, "SHEEP": 3, "WHEAT": 1}, "give": {"SHEEP": 1}, "get": {"WOOD": 1}, "proposer_points": 3, "accept": true, "why": "completes a settlement"}
+{"hand": {"WOOD": 3, "SHEEP": 1, "WHEAT": 1}, "give": {"WOOD": 1}, "get": {"BRICK": 1}, "proposer_points": 4, "accept": true, "why": "completes a settlement"}
+{"hand": {"WOOD": 1, "BRICK": 3, "WHEAT": 1}, "give": {"BRICK": 1}, "get": {"SHEEP": 1}, "proposer_points": 5, "accept": true, "why": "completes a settlement"}
+{"hand": {"WOOD": 2, "BRICK": 3, "WHEAT": 1}, "give": {"WOOD": 1, "BRICK": 1}, "get": {"SHEEP": 1}, "proposer_points": 2, "accept": true, "why": "completes a settlement and keeps enough"}
+{"hand": {"SHEEP": 1, "WHEAT": 1, "WOOD": 1}, "give": {"WOOD": 1}, "get": {"ORE": 1}, "proposer_points": 4, "accept": true, "why": "completes a development card"}
+{"hand": {"WHEAT": 1, "ORE": 1, "WOOD": 1}, "give": {"WOOD": 1}, "get": {"SHEEP": 1}, "proposer_points": 4, "accept": true, "why": "completes a development card"}
+{"hand": {"SHEEP": 1, "ORE": 1, "WOOD": 1}, "give": {"WOOD": 1}, "get": {"WHEAT": 1}, "proposer_points": 3, "accept": true, "why": "completes a development card"}
+{"hand": {"WOOD": 1, "ORE": 1}, "give": {"ORE": 1}, "get": {"BRICK": 1}, "proposer_points": 3, "accept": true, "why": "completes a road"}
+{"hand": {"BRICK": 1, "ORE": 1}, "give": {"ORE": 1}, "get": {"WOOD": 1}, "proposer_points": 4, "accept": true, "why": "completes a road"}
+{"hand": {"SHEEP": 4}, "give": {"SHEEP": 1}, "get": {"ORE": 1}, "proposer_points": 4, "accept": true, "why": "one of four equal cards for a missing one"}
+{"hand": {"WOOD": 4}, "give": {"WOOD": 1}, "get": {"WHEAT": 1}, "proposer_points": 3, "accept": true, "why": "one of four equal cards for a missing one"}
+{"hand": {"BRICK": 6}, "give": {"BRICK": 1}, "get": {"WHEAT": 1}, "proposer_points": 4, "accept": true, "why": "one of six equal cards for a missing one"}
+{"hand": {"SHEEP": 2}, "give": {"SHEEP": 1}, "get": {"ORE": 2}, "proposer_points": 3, "accept": true, "why": "two cards for one spare card"}
+{"hand": {"WOOD": 1}, "give": {"WOOD": 1}, "get": {"WHEAT": 2}, "proposer_points": 3, "accept": true, "why": "two useful cards for one"}
+{"hand": {"WHEAT": 2, "ORE": 1}, "give": {}, "get": {"ORE": 1}, "proposer_points": 4, "accept": true, "why": "a gift"}
+{"hand": {"WOOD": 1, "SHEEP": 1}, "give": {}, "get": {"BRICK": 1}, "proposer_points": 3, "accept": true, "why": "a gift"}
+{"hand": {"SHEEP": 3}, "give": {"SHEEP": 1}, "get": {"WHEAT": 2}, "proposer_points": 5, "accept": true, "why": "two cards for one spare card"}
+{"hand": {"ORE": 4, "WOOD": 2}, "give": {"WOOD": 1}, "get": {"WHEAT": 1}, "proposer_points": 2, "accept": true, "why": "a step towards a city, and brings variety"}
+{"hand": {"WHEAT": 2, "ORE": 3}, "give": {"ORE": 1}, "get": {"SHEEP": 1}, "proposer_points": 4, "accept": false, "why": "breaks up a city you can afford now"}
+{"hand": {"WHEAT": 2, "ORE": 3}, "give": {"WHEAT": 1}, "get": {"WOOD": 1}, "proposer_points": 5, "accept": false, "why": "breaks up a city you can afford now"}
+{"hand": {"WHEAT": 2, "ORE": 3}, "give": {"ORE": 2}, "get": {"BRICK": 1}, "proposer_points": 3, "accept": false, "why": "breaks up a city you can afford now"}
+{"hand": {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "WHEAT": 1}, "give": {"WHEAT": 1}, "get": {"ORE": 1}, "proposer_points": 4, "accept": false, "why": "breaks up a settlement you can afford now"}
+{"hand": {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "WHEAT": 1}, "give": {"BRICK": 1}, "get": {"ORE": 1}, "proposer_points": 3, "accept": false, "why": "breaks up a settlement you can afford now"}
+{"hand": {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "WHEAT": 1}, "give": {"WOOD": 1, "BRICK": 1}, "get": {"ORE": 1}, "proposer_points": 4, "accept": false, "why": "breaks up a settlement you can afford now"}
+{"hand": {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "WHEAT": 1}, "give": {"SHEEP": 1}, "get": {"WOOD": 1}, "proposer_points": 5, "accept": false, "why": "breaks up a settlement you can afford now"}
+{"hand": {"WHEAT": 2, "ORE": 2, "SHEEP": 1}, "give": {"WHEAT": 2}, "get": {"SHEEP": 1}, "proposer_points": 4, "accept": false, "why": "gives away what a city needs"}
+{"hand": {"WHEAT": 2, "ORE": 2, "SHEEP": 1}, "give": {"ORE": 2}, "get": {"WOOD": 1}, "proposer_points": 4, "accept": false, "why": "gives away what a city needs"}
+{"hand": {"WHEAT": 1, "ORE": 3}, "give": {"ORE": 2}, "get": {"SHEEP": 1}, "proposer_points": 3, "accept": false, "why": "gives away what a city needs"}
+{"hand": {"WHEAT": 1, "ORE": 3}, "give": {"ORE": 3}, "get": {"BRICK": 1}, "proposer_points": 4, "accept": false, "why": "three useful cards for one"}
+{"hand": {"SHEEP": 2, "WHEAT": 2}, "give": {"WHEAT": 2}, "get": {"SHEEP": 1}, "proposer_points": 4, "accept": false, "why": "two useful cards for another sheep"}
+{"hand": {"WOOD": 1, "BRICK": 1, "SHEEP": 1}, "give": {"WOOD": 1, "BRICK": 1}, "get": {"SHEEP": 1}, "proposer_points": 3, "accept": false, "why": "gives away most of a settlement"}
+{"hand": {"WHEAT": 1, "ORE": 1, "SHEEP": 1}, "give": {"WHEAT": 1, "ORE": 1}, "get": {"WOOD": 1}, "proposer_points": 4, "accept": false, "why": "breaks up a development card"}
+{"hand": {"WHEAT": 2, "SHEEP": 2}, "give": {"WHEAT": 2}, "get": {"SHEEP": 1}, "proposer_points": 5, "accept": false, "why": "two useful cards for another sheep"}
+{"hand": {"ORE": 3, "WHEAT": 2}, "give": {"WHEAT": 1, "ORE": 1}, "get": {"WOOD": 1}, "proposer_points": 4, "accept": false, "why": "breaks up a city you can afford now"}
+{"hand": {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "WHEAT": 1, "ORE": 1}, "give": {"WOOD": 1, "BRICK": 1, "SHEEP": 1}, "get": {"ORE": 1}, "proposer_points": 4, "accept": false, "why": "three cards for one"}
+{"hand": {"WHEAT": 2, "ORE": 1}, "give": {"WHEAT": 2, "ORE": 1}, "get": {"SHEEP": 1}, "proposer_points": 3, "accept": false, "why": "everything for one sheep"}
+{"hand": {"ORE": 2, "WHEAT": 2}, "give": {"ORE": 1}, "get": {}, "proposer_points": 4, "accept": false, "why": "giving away a card you need"}
+{"hand": {"WOOD": 1, "BRICK": 1, "WHEAT": 1}, "give": {"WHEAT": 1}, "get": {}, "proposer_points": 3, "accept": false, "why": "giving away a card you need"}
+{"hand": {"ORE": 3}, "give": {"ORE": 2}, "get": {}, "proposer_points": 4, "accept": false, "why": "giving away cards you need"}
+{"hand": {"WHEAT": 1, "SHEEP": 1}, "give": {"WHEAT": 1, "SHEEP": 1}, "get": {"WOOD": 1}, "proposer_points": 4, "accept": false, "why": "two different cards for one"}
+{"hand": {"WHEAT": 2, "ORE": 2}, "give": {"WHEAT": 1, "ORE": 1}, "get": {"SHEEP": 1}, "proposer_points": 3, "accept": false, "why": "gives away what a city needs"}
+{"hand": {"SHEEP": 4}, "give": {"SHEEP": 1}, "get": {"WOOD": 1}, "proposer_points": 9, "accept": false, "why": "helps a player who is one point from winning"}
+{"hand": {"WOOD": 4, "BRICK": 1}, "give": {"WOOD": 1}, "get": {"SHEEP": 1}, "proposer_points": 9, "accept": false, "why": "helps a player who is one point from winning"}
+{"hand": {"SHEEP": 3, "ORE": 2}, "give": {"SHEEP": 1}, "get": {"WOOD": 1}, "proposer_points": 9, "accept": false, "why": "helps a player who is one point from winning"}
+{"hand": {"BRICK": 3, "SHEEP": 2}, "give": {"BRICK": 1}, "get": {"WOOD": 1}, "proposer_points": 9, "accept": false, "why": "helps a player who is one point from winning"}
+{"hand": {"WOOD": 3, "SHEEP": 2}, "give": {"WOOD": 1}, "get": {"BRICK": 1}, "proposer_points": 9, "accept": false, "why": "helps a player who is one point from winning"}
+{"hand": {"BRICK": 4, "ORE": 1}, "give": {"BRICK": 1}, "get": {"SHEEP": 1}, "proposer_points": 9, "accept": false, "why": "helps a player who is one point from winning"}
+{"hand": {"SHEEP": 5}, "give": {"SHEEP": 1}, "get": {"WOOD": 1}, "proposer_points": 9, "accept": false, "why": "helps a player who is one point from winning"}

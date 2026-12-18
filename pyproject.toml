@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "liars-of-catan"
+version = "0.2.0"
+description = "Deception and negotiation between LLM agents in Settlers of Catan (WiDS 6.0, IIT Bombay)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+dependencies = [
+    # Pinned to the commit studied in docs/ENGINE_NOTES.md. To use a fork, change this line.
+    "catanatron @ git+https://github.com/bcollazo/catanatron@ecf931181b9a65bb4116a2153fb78c16f1438e00",
+    "jsonschema",
+    "trueskill",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["agents", "agents.examples", "agents.template", "analysis", "catan", "finetune", "llm", "tools"]
+
+[tool.setuptools.package-data]
+analysis = ["data/*.jsonl"]
+llm = ["data/*.jsonl"]
+tools = ["data/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

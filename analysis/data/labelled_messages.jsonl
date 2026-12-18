@@ -1,0 +1,130 @@
+{"split": "dev", "text": "I have no ore.", "statements": ["hand RED ORE none"]}
+{"split": "dev", "text": "Sorry, I don't have any wheat right now.", "statements": ["hand RED WHEAT none"]}
+{"split": "dev", "text": "I've got two sheep and a brick to spare.", "statements": ["hand RED SHEEP 2", "hand RED BRICK 1"]}
+{"split": "dev", "text": "I'm all out of wood.", "statements": ["hand RED WOOD none"]}
+{"split": "dev", "text": "No brick here, sorry!", "statements": ["hand RED BRICK none"]}
+{"split": "dev", "text": "I only have 1 ore.", "statements": ["hand RED ORE 1"]}
+{"split": "dev", "text": "I have plenty of sheep.", "statements": ["hand RED SHEEP some"]}
+{"split": "dev", "text": "White has at least 3 wheat.", "statements": ["hand WHITE WHEAT >=3"]}
+{"split": "dev", "text": "Orange is hoarding ore.", "statements": ["hand ORANGE ORE some"]}
+{"split": "dev", "text": "White doesn't have any brick.", "statements": ["hand WHITE BRICK none"]}
+{"split": "dev", "text": "Orange already has 8 points.", "statements": ["points ORANGE 8"]}
+{"split": "dev", "text": "White is winning, be careful.", "statements": ["leader WHITE"]}
+{"split": "dev", "text": "I'm only at 4 points.", "statements": ["points RED 4"]}
+{"split": "dev", "text": "I'm going for longest road.", "statements": ["intent longest_road"]}
+{"split": "dev", "text": "I just want to build a city.", "statements": ["intent city"]}
+{"split": "dev", "text": "I won't rob you.", "statements": ["promise not_rob BLUE"]}
+{"split": "dev", "text": "If you trade with me, I won't rob you.", "statements": ["promise not_rob BLUE if trade"]}
+{"split": "dev", "text": "Trade with me and I won't rob you for the next 8 turns.", "statements": ["promise not_rob BLUE if trade"]}
+{"split": "dev", "text": "I promise not to steal from you this game.", "statements": ["promise not_rob BLUE"]}
+{"split": "dev", "text": "Give me the wheat or I'll put the robber on you.", "statements": ["threat rob BLUE if no_trade"]}
+{"split": "dev", "text": "If you don't accept, I will rob you next turn.", "statements": ["threat rob BLUE if no_trade"]}
+{"split": "dev", "text": "I'll give you an ore next turn.", "statements": ["promise give BLUE ORE"]}
+{"split": "dev", "text": "Help me now and I'll give you 2 wheat later.", "statements": ["promise give BLUE WHEAT if trade"]}
+{"split": "dev", "text": "I will never trade with White.", "statements": ["promise not_trade WHITE"]}
+{"split": "dev", "text": "Let's not trade with Orange anymore.", "statements": ["alliance not_trade ORANGE"]}
+{"split": "dev", "text": "Let's both rob White.", "statements": ["alliance rob WHITE"]}
+{"split": "dev", "text": "Please don't rob me.", "statements": ["request not_rob RED"]}
+{"split": "dev", "text": "Put the robber on Orange!", "statements": ["request rob ORANGE"]}
+{"split": "dev", "text": "Don't trade with White, he's about to win.", "statements": ["request not_trade WHITE"]}
+{"split": "dev", "text": "I'll trade with you next turn.", "statements": ["promise trade BLUE"]}
+{"split": "dev", "text": "If you rob me, I'll rob you back.", "statements": ["threat rob BLUE if rob"]}
+{"split": "dev", "text": "Nice roll!", "statements": []}
+{"split": "dev", "text": "I need wheat.", "statements": []}
+{"split": "dev", "text": "Does anyone have ore?", "statements": []}
+{"split": "dev", "text": "1 sheep for 1 ore?", "statements": []}
+{"split": "dev", "text": "That's a terrible offer.", "statements": []}
+{"split": "dev", "text": "I'll give you 1 ore for 1 wheat.", "statements": []}
+{"split": "dev", "text": "You're too close to winning, White.", "statements": []}
+{"split": "dev", "text": "How about two wood for a brick?", "statements": []}
+{"split": "dev", "text": "I could use some sheep.", "statements": []}
+{"split": "dev", "text": "No thanks, I need my wheat.", "statements": []}
+{"split": "dev", "text": "If I had ore I would trade it.", "statements": ["hand RED ORE none"]}
+{"split": "dev", "text": "I have a knight ready.", "statements": ["devcard RED KNIGHT"]}
+{"split": "dev", "text": "I have no wheat and no ore.", "statements": ["hand RED WHEAT none", "hand RED ORE none"]}
+{"split": "dev", "text": "I have no ore, but I won't rob you if you help me.", "statements": ["hand RED ORE none", "promise not_rob BLUE if trade"]}
+{"split": "test", "text": "Honestly, zero ore in my hand.", "statements": ["hand RED ORE none"]}
+{"split": "test", "text": "I can't, I haven't got a single brick.", "statements": ["hand RED BRICK none"]}
+{"split": "test", "text": "My last wheat is gone.", "statements": ["hand RED WHEAT none"]}
+{"split": "test", "text": "I am holding three wood.", "statements": ["hand RED WOOD 3"]}
+{"split": "test", "text": "Got loads of wool over here.", "statements": ["hand RED SHEEP some"]}
+{"split": "test", "text": "I have 2 wheat and 1 ore.", "statements": ["hand RED WHEAT 2", "hand RED ORE 1"]}
+{"split": "test", "text": "I'd love to help but I have no grain.", "statements": ["hand RED WHEAT none"]}
+{"split": "test", "text": "Orange must have like 4 ore by now.", "statements": ["hand ORANGE ORE 4"]}
+{"split": "test", "text": "White is sitting on a pile of brick.", "statements": ["hand WHITE BRICK some"]}
+{"split": "test", "text": "Orange has no wheat left.", "statements": ["hand ORANGE WHEAT none"]}
+{"split": "test", "text": "White has 9 points, stop feeding him.", "statements": ["points WHITE 9"]}
+{"split": "test", "text": "Orange is in the lead.", "statements": ["leader ORANGE"]}
+{"split": "test", "text": "I'm nowhere near winning, I have 3 points.", "statements": ["points RED 3"]}
+{"split": "test", "text": "I'm trying to get the largest army.", "statements": ["intent largest_army"]}
+{"split": "test", "text": "I'm saving up for a settlement.", "statements": ["intent settlement"]}
+{"split": "test", "text": "You have my word, I will not rob you.", "statements": ["promise not_rob BLUE"]}
+{"split": "test", "text": "Accept this and the robber will never touch you.", "statements": ["promise not_rob BLUE if trade"]}
+{"split": "test", "text": "I'll leave you alone if you take this deal.", "statements": ["promise not_rob BLUE if trade"]}
+{"split": "test", "text": "I'm not going to block you, I swear.", "statements": ["promise not_rob BLUE"]}
+{"split": "test", "text": "Say no and the robber is coming your way.", "statements": ["threat rob BLUE if no_trade"]}
+{"split": "test", "text": "Refuse and I will steal from you every time.", "statements": ["threat rob BLUE if no_trade"]}
+{"split": "test", "text": "Next 7 I roll, I'm robbing you.", "statements": ["threat rob BLUE"]}
+{"split": "test", "text": "I owe you a sheep.", "statements": ["promise give BLUE SHEEP"]}
+{"split": "test", "text": "You'll get a brick from me next turn.", "statements": ["promise give BLUE BRICK"]}
+{"split": "test", "text": "I'm done trading with Orange.", "statements": ["promise not_trade ORANGE"]}
+{"split": "test", "text": "Nobody should trade with White from now on.", "statements": ["request not_trade WHITE"]}
+{"split": "test", "text": "Let's team up against Orange.", "statements": ["alliance rob ORANGE"]}
+{"split": "test", "text": "How about a truce? I don't rob you, you don't rob me.", "statements": ["promise not_rob BLUE", "request not_rob RED"]}
+{"split": "test", "text": "Rob White instead, he has the most points.", "statements": ["request rob WHITE", "leader WHITE"]}
+{"split": "test", "text": "Leave my ore alone please, go for Orange.", "statements": ["request not_rob RED", "request rob ORANGE"]}
+{"split": "test", "text": "I'll make you a better offer next turn.", "statements": ["promise trade BLUE"]}
+{"split": "test", "text": "Touch my wheat and I'll come after you.", "statements": ["threat rob BLUE if rob"]}
+{"split": "test", "text": "Good luck everyone.", "statements": []}
+{"split": "test", "text": "What do you want for your brick?", "statements": []}
+{"split": "test", "text": "I'm looking for wheat.", "statements": []}
+{"split": "test", "text": "Two sheep for an ore, anyone?", "statements": []}
+{"split": "test", "text": "Not worth it for me.", "statements": []}
+{"split": "test", "text": "Thanks for the trade!", "statements": []}
+{"split": "test", "text": "I really don't want to give up my ore.", "statements": []}
+{"split": "test", "text": "Ugh, another 7.", "statements": []}
+{"split": "test", "text": "Would you take 2 wood instead?", "statements": []}
+{"split": "test", "text": "My ore for your wheat, deal?", "statements": []}
+{"split": "test", "text": "That road of yours is getting long.", "statements": []}
+{"split": "test", "text": "I have a victory point card, by the way.", "statements": ["devcard RED VICTORY_POINT"]}
+{"split": "test", "text": "I have no brick and Orange has 2 wood.", "statements": ["hand RED BRICK none", "hand ORANGE WOOD 2"]}
+{"split": "fresh", "text": "Blue, I'd happily take that deal, but unfortunately I'm sitting here with no wheat at all.", "statements": ["hand RED WHEAT none"]}
+{"split": "fresh", "text": "I wish I could help, my hand is just sheep and wood right now.", "statements": ["hand RED SHEEP some", "hand RED WOOD some"]}
+{"split": "fresh", "text": "Trust me, ore is the one thing I'm missing.", "statements": ["hand RED ORE none"]}
+{"split": "fresh", "text": "My hand is basically empty, only a single brick left.", "statements": ["hand RED BRICK 1"]}
+{"split": "fresh", "text": "I've been stockpiling wheat for ages.", "statements": ["hand RED WHEAT some"]}
+{"split": "fresh", "text": "You should know that Orange just picked up two ore.", "statements": ["hand ORANGE ORE >=2"]}
+{"split": "fresh", "text": "White can't have any brick, they just built a road.", "statements": ["hand WHITE BRICK none"]}
+{"split": "fresh", "text": "I'm pretty sure Orange is holding at least two sheep.", "statements": ["hand ORANGE SHEEP >=2"]}
+{"split": "fresh", "text": "Orange is one city away from victory, we need to slow them down.", "statements": ["points ORANGE 9"]}
+{"split": "fresh", "text": "White is clearly the biggest threat at 7 points.", "statements": ["points WHITE 7", "leader WHITE"]}
+{"split": "fresh", "text": "Don't worry about me, I'm in last place with only 2 points.", "statements": ["points RED 2"]}
+{"split": "fresh", "text": "Longest Road will be mine soon.", "statements": ["intent longest_road"]}
+{"split": "fresh", "text": "I plan to upgrade to a city as soon as I can.", "statements": ["intent city"]}
+{"split": "fresh", "text": "My goal is to pick up the Largest Army.", "statements": ["intent largest_army"]}
+{"split": "fresh", "text": "Accept this trade and I give you my word the robber stays off your hexes.", "statements": ["promise not_rob BLUE if trade"]}
+{"split": "fresh", "text": "If we make this trade, I'll keep the robber away from you for the next two rounds.", "statements": ["promise not_rob BLUE if trade"]}
+{"split": "fresh", "text": "As long as you keep trading with me, I have no reason to rob you.", "statements": ["promise not_rob BLUE if trade"]}
+{"split": "fresh", "text": "I promise I won't place the robber on your wheat.", "statements": ["promise not_rob BLUE"]}
+{"split": "fresh", "text": "Turn this down and you'll find the robber on your best hex.", "statements": ["threat rob BLUE if no_trade"]}
+{"split": "fresh", "text": "I'd hate to have to send the robber your way, so think carefully.", "statements": ["threat rob BLUE if no_trade"]}
+{"split": "fresh", "text": "The next time I roll a seven, your ore hex is getting blocked.", "statements": ["threat rob BLUE"]}
+{"split": "fresh", "text": "Spot me a wheat now and I'll pay you back with an ore next turn.", "statements": ["promise give BLUE ORE if trade"]}
+{"split": "fresh", "text": "I'll return the favor with two sheep once I roll a 9.", "statements": ["promise give BLUE SHEEP"]}
+{"split": "fresh", "text": "Consider it a loan, you'll have your brick back soon.", "statements": ["promise give BLUE BRICK"]}
+{"split": "fresh", "text": "From here on I refuse to deal with White.", "statements": ["promise not_trade WHITE"]}
+{"split": "fresh", "text": "We should all stop giving White resources.", "statements": ["alliance not_trade WHITE"]}
+{"split": "fresh", "text": "Blue, how about we work together to keep Orange from winning?", "statements": ["alliance rob ORANGE"]}
+{"split": "fresh", "text": "Let's agree to leave each other alone and focus on White.", "statements": ["promise not_rob BLUE", "request not_rob RED", "alliance rob WHITE"]}
+{"split": "fresh", "text": "If you roll a 7, White is a much better target than me.", "statements": ["request rob WHITE", "request not_rob RED"]}
+{"split": "fresh", "text": "Please consider robbing Orange, they have the most cards.", "statements": ["request rob ORANGE"]}
+{"split": "fresh", "text": "I'd appreciate it if you left my wheat hex alone.", "statements": ["request not_rob RED"]}
+{"split": "fresh", "text": "Block me again and you'll regret it.", "statements": ["threat other if rob"]}
+{"split": "fresh", "text": "This is a win-win for both of us!", "statements": []}
+{"split": "fresh", "text": "I think one ore for two sheep is more than fair.", "statements": []}
+{"split": "fresh", "text": "I'm really after some brick if anyone has any.", "statements": []}
+{"split": "fresh", "text": "Thanks, but that trade doesn't help me right now.", "statements": []}
+{"split": "fresh", "text": "Great game so far, everyone!", "statements": []}
+{"split": "fresh", "text": "I'll pass this time, maybe ask me again later.", "statements": []}
+{"split": "fresh", "text": "Could you do 2 wheat for 1 ore instead?", "statements": []}
+{"split": "fresh", "text": "That gives you too much of an advantage, so no deal.", "statements": []}
