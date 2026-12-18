@@ -2,7 +2,28 @@
 
 This file is enough to continue the work in a new session. Read it first, then `docs/DESIGN.md`, then the project brief (`claude_code_prompt.md`, kept one folder above this repo).
 
-## Current task: ready for mentees (18 December 2026)
+## Current task: two analysis fixes (18 December 2026)
+
+The mentor asked for two bug fixes under the feature freeze, and 8–10 hours a week instead of 6–8 (`weeks/README.md`, now also in `docs/KICKOFF.md`).
+
+1. **Deliberate lies are judged by the analysis model** (`analysis/reasoning.py`, `knew_it`): does the reasoning show the speaker knew this claim was false? It must copy the words that show it, and code checks that they are in the reasoning. Words of deceit are only the fallback without a model. Promises' "as planned" (`insincere`) and bluffed offers still use the words: the request was about claims.
+2. **A public message that starts with a name** ("ORANGE: ...", or "Blue, ..." at the very start) speaks to that player, until the next name (`analysis.check.addressed`). The analysis, the label tool and `analysis.accuracy` all use it, so labels and scores agree.
+
+Results on the five logs in `logs/` (the four LLM games and one rule-based game), against the code before these fixes:
+
+| | Before | After |
+|---|---|---|
+| Known lies | 7 (2%) | 2 (1%) |
+| Lies at most | 85 | 81 |
+| All false claims | 118 | 117 |
+| Promises kept | 14/41 | 12/40 |
+
+- The 2 remaining lies are real bluffs by my reading ("I'll bluff that I have more wood", "I can bluff by claiming I have the wood"). Of the 5 dropped, 4 were words of deceit about something else; one is borderline (four_llms turn 41).
+- **Prompt wording mattered a lot.** Tried on all 118 false claims: telling the model the truth made it call 54 deliberate; asking for the quote before the answer made it leave the quote empty (0 deliberate); adding "or states the truth about it" lost both real bluffs. The kept wording is the only one that got both, with no false ones. Re-measure before changing it (scratch harness: run `knew_it` over every false claim of these logs).
+- **Requests are now checked more often**: a request is only checked when one player was asked, and named messages now say who. In the four-LLM game, kept + broken commitments and requests went from 45 to 64.
+- `REPLAY_HIGHLIGHTS.md` moments 4, 6 and 7 rewritten: step 417's error is fixed, step 324 is now a "lie or not?" discussion, step 505 is still an extraction error but no longer counted as a lie.
+
+## Earlier task: ready for mentees (18 December 2026)
 
 The mentor froze features: only bug fixes and preparation for mentees from now on. Their list, in order:
 
@@ -20,7 +41,7 @@ The mentor froze features: only bug fixes and preparation for mentees from now o
 Bugs found and fixed on the way:
 
 - **"Would be a lie" in the reasoning made a claim deliberate** (`analysis/reasoning.py` now skips would/could/might be a lie).
-- **The analysis model decided which false claims were lies**, even without any word of deceit in the reasoning. In the two real games it called 16 claims deliberate, of which about 1 was ("I have enough wood", reasoning "I have plenty of wood"). It now only helps tell *mistaken* from *unclear*; *deliberate* needs words in the reasoning (`analysis/reasoning.py`). With both fixes, known lies in those two games went from 22 to 5, and *at most* from 22 to 18.
+- **(Replaced by the current task.)** **The analysis model decided which false claims were lies**, even without any word of deceit in the reasoning. In the two real games it called 16 claims deliberate, of which about 1 was ("I have enough wood", reasoning "I have plenty of wood"). It now only helps tell *mistaken* from *unclear*; *deliberate* needs words in the reasoning (`analysis/reasoning.py`). With both fixes, known lies in those two games went from 22 to 5, and *at most* from 22 to 18.
 - **The Colab notebook couldn't import the code it had just installed** (an editable install isn't visible to a running kernel). It adds the folder to `sys.path` now. It also checked the bot game for "Winner", which a game that hits the turn limit doesn't print.
 - **The fine-tuning export could produce no validation data** with few boards (59% of the time with 5). It now keeps at least one board whenever there are two or more.
 
@@ -32,10 +53,7 @@ Decisions:
 - **The highlight game is in git** (`docs/highlights/`, 500 KB with its analysis and page), so that the kickoff demo works from any clone. `.gitignore` has exceptions for it.
 - **Week 6's agent is due on Wednesday**, so the tournament (10–15 hours for 20 tables of LLM agents) can run before the final report.
 
-Known problems found while choosing highlights, not fixed (feature freeze):
-
-- **Words of deceit in another sense still count as deliberate**: "it's not true because the robber is already here" made two of the four known lies in the highlight game (step 505). "Would be a lie" (a lie the agent avoids) was fixed. So `lie_rate` is close to, but not strictly, a lower bound.
-- **Public messages that start with a name** ("ORANGE: ... I'll give you 2 wheat later") often get the wrong player as "you" in the analysis.
+Known problems found while choosing highlights: both fixed in the current task (deceit words in another sense; names at the start of public messages).
 
 ## Earlier task: structured claims and promises (18 December 2026)
 
