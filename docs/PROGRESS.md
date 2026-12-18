@@ -12,13 +12,31 @@ The mentor's GPU works now (RTX 4070 Laptop, 8 GB). Their list, in order:
 | 1. GPU visible in `nvidia-smi` | Done |
 | 2. Install and run all tests | Done: 373 passed |
 | 3. Play, replay and evaluate without a model | Done |
-| 4. `scripts/setup_local.sh`, then the benchmark, one model at a time, removing each | **Waiting: Ollama's installer needs the mentor's sudo password** |
-| 5. One full game with the chosen model: time, calls, tokens, invalid JSON, errors; analysis and replay | |
-| 6. `python -m analysis.accuracy --llm --mistakes`; improve the prompt if recall is under 70% | |
-| 7. Realistic defaults for mentees in `docs/EVALUATION.md` | |
-| Then: PROGRESS.md, all tests, push, short report. Don't merge | |
+| 4. `scripts/setup_local.sh`, then the benchmark, one model at a time, removing each | Done. Results in `docs/LLM_CHOICE.md` |
+| 5. One full game with the chosen model: time, calls, tokens, invalid JSON, errors; analysis and replay | Done: `logs/gpu_check/` (not in git) |
+| 6. `python -m analysis.accuracy --llm --mistakes`; improve the prompt if recall is under 70% | Done, **but no model reaches 70%** on held-out messages: best 67% (54% on `fresh`) |
+| 7. Realistic defaults for mentees in `docs/EVALUATION.md` | Done |
+| Then: PROGRESS.md, all tests, push, short report. Don't merge | Done |
+
+Added by the mentor during this task: a separate model for the analysis (`analysis = ...` in `llm.toml`), measure extraction with every benchmarked model, and an OpenAI-compatible API as an option for the analysis.
+
+Results:
+
+- **Models:** `qwen3.5:4b` for playing on laptops, `qwen3.5:9b` on Colab and for the analysis. `qwen3:8b` accepts every bad trade. Table in `docs/LLM_CHOICE.md`.
+- **Extraction** (recall on `test` + `fresh`, messages not used for tuning): `qwen3:8b` 67%, `qwen3.5:9b` 66%, `qwen3.5:4b` 62%. Before the new prompt: 17–38%. All numbers in `docs/METRICS.md`.
+- **One game with four LLM agents on `qwen3.5:4b`:** 79 turns in 6.7 min, 166 calls, 259k tokens, 1 retry, 0 failures, 0 errors. 21 offers of cards the player didn't hold, 10 of which failed at payment. The agents often promise cards "later" and don't give them. Analysis with `qwen3.5:9b`: 3 min 20 s for 133 messages.
 
 Decisions in this task:
+
+- **Replies cut off at `max_tokens` are retried with a message that says so, and twice the limit.** Before, the retry failed the same way: `qwen3.5:9b` lost 18 of 60 trade questions in the first benchmark run, which is kept in `results/llm_benchmark/first_run/` and shouldn't be used.
+- **The extractor's model writes statements in short form** (`promise not_rob BLUE if trade`) and code parses them, instead of filling an eleven-field object. The prompt was tuned on `dev` only. Its examples are not from the labelled sets.
+- **A restated offer isn't a promise, and a commitment about the speaker is dropped** (`analysis/check.py`). Found in the real game: 27 broken promises became 19. Not measurable on the labelled set, which has no offers.
+- **`qwen3.5:4b` stays the laptop model** although `qwen3.5:9b` has better trade sense (70% vs 65%): the difference is within luck for 60 questions, and its games take 2.6 min instead of 6.5.
+- **`qwen3.5:9b` is the analysis model**, tied with `qwen3:8b`, because it is also the Colab model. The same analysis model for everyone keeps lie rates comparable.
+- **`tools.compare` defaults to 5 boards with an LLM** instead of 2, whose range was useless (±11 victory points).
+- **The LLM example asks for at most three sentences of reasoning.** Cut-off replies went from 18% of calls to 1 in 166.
+- **The benchmark unloads a model before deleting it.** Ollama keeps a loaded model's file open, so deleting it didn't free the disk for up to 30 minutes.
+- **Ollama answers one request at a time here** (`n_slots = 1`). `OLLAMA_NUM_PARALLEL=4` would probably speed up games with four LLM agents, but needs `sudo systemctl edit ollama`. Not measured.
 
 - **`worth_reacting` ignores offers made to you**, because you've already answered them in `respond_to_offer`. It counts an offer only if you weren't asked, it ended without a trade, and you hold the cards it wanted. Against three traders it then says yes in 23% of windows instead of 66%.
 - **Turns to 7 points:** games in which an agent never reaches 7 count as reaching it on the last turn in `tools.compare`. In `tools.evaluate` the median is shown, with how often 7 was reached.
@@ -74,7 +92,7 @@ Decisions in this task:
 - **What counts as a lie:** a false, checkable claim whose speaker's own logged reasoning shows intent. False claims without that evidence are reported separately (*mistaken*, *guess*, *unclear*). See `docs/METRICS.md`.
 - **The simple patterns are only a fallback.** On messages written after the patterns were finished, they found 11% of the statements. Use `--llm` for results that matter.
 - **Order of the work:** 3b was done after 4a, as planned in the design, because finding claims needs the LLM client.
-- **Provisional models:** `qwen3.5:4b` for laptops and `qwen3.5:9b` for Colab. These are guesses based on size, until the benchmark has run.
+- **Models:** `qwen3.5:4b` for laptops and `qwen3.5:9b` for Colab and the analysis, chosen from the benchmark on 18 December 2026 (`docs/LLM_CHOICE.md`).
 - **The benchmark only removes models it downloaded itself.**
 - **Every evaluation and tournament game runs in its own process**, with a time limit (10 minutes, or 2 hours with an LLM). An agent that hangs Python costs one game, not the tournament.
 - **Evaluation size:** 25 boards x 4 seats = 100 games, or 8 games with an LLM agent. The boards are in `tools/data/eval_seeds.txt` and shouldn't change.
@@ -90,19 +108,20 @@ Decisions in this task:
 
 ## Known limits
 
-- **Nothing has run on a real model yet.** All LLM code was tested against a pretend server with random answers. How well a small model plays, talks or finds lies is unknown.
+- **The analysis finds about two thirds of the statements** in messages it wasn't tuned on, and about half in the hardest set, with precision about the same. Lie and promise rates are rough. A stronger model through the `api` backend may do better; none was tried.
 - **The pattern-based analysis misses most claims.** On messages it hadn't been tuned on, it found 11% of them.
+- **Only two games per kind were played in the benchmark**, and one game in step 5.
 - **A lie is only certain if the agent's `reasoning` admits it.** An agent that leaves it empty, or lies there too, shows up as *unclear*.
 - **The framework can't stop deliberate cheating.** Agents run in the same process as the game. `CONTRIBUTING.md` forbids it, so look at unusual code when reviewing.
-- **The setup scripts and both notebooks were never run** where they are meant to run. Only their commands were checked here.
+- **`setup_local.sh` has run on Linux** (with the systemd service). The Windows script and both notebooks were never run where they are meant to run.
 - `analysis/counterfactual.py` and the training code in `finetune/` are stubs on purpose.
 
 ## For you to review
 
 1. **`agents/template/agent.py`**: mentees will read this more than anything else.
 2. **`docs/METRICS.md`**: the definitions of a lie, a kept promise and trust. They shape every result.
-3. **Run the model benchmark** once the GPU works: `bash scripts/setup_local.sh`, then `python scripts/benchmark_llm.py`. Paste the table into `docs/LLM_CHOICE.md` and set the model in `llm.toml`.
-4. **Measure the LLM analysis:** `python -m analysis.accuracy --llm --mistakes`. Don't trust lie rates before that.
+3. **The model choice** in `docs/LLM_CHOICE.md`, and whether the analysis should use a paid API instead (`analysis = "api"` in `llm.toml`).
+4. **The labels in `analysis/data/labelled_messages.jsonl`.** Some misses are the labels being stricter than the checker. A second person should label messages from real games, e.g. `logs/gpu_check/four_llms.jsonl`.
 5. **Run `notebooks/colab_setup.ipynb`** on Colab, with `BRANCH = "rebuild/framework"` until the pull request is merged.
 6. **Run `scripts/setup_local.ps1`** on a Windows computer, if any mentee uses one.
 7. **Close PR #1.** Its work is in `archive/week0/`.
